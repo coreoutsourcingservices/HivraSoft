@@ -3,7 +3,7 @@ import type { SeoInput } from "./seo";
 export const STATIC_SEO: Record<string, SeoInput> = {
   "/": {
     "path": "/",
-    "title": "Shop Comfortable Innerwear for Men & Women",
+    "title": "HivraSoft: Shop men's and women's innerwear at HivraSoft",
     "description": "Shop men's and women's innerwear at HivraSoft. Explore bras, panties, briefs and trunks in a range of sizes, colours and styles."
   },
   "/about": {
