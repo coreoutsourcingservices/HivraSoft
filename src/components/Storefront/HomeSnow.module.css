@@ -1,0 +1,87 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  overflow: hidden;
+  pointer-events: none;
+  color: white;
+  text-shadow: 0 0 4px rgb(29 49 73 / 65%);
+}
+
+:global(body:has([data-home-welcome-popup])) .overlay {
+  visibility: hidden;
+}
+
+:global(body:has([data-home-welcome-popup])) .overlay .flake {
+  animation-play-state: paused;
+}
+
+.popupSnow {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  color: white;
+  text-shadow: 0 0 4px rgb(29 49 73 / 65%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popupSnow {
+    display: none;
+  }
+}
+
+.flake,
+.burstFlake {
+  position: absolute;
+  line-height: 1;
+}
+
+.flake {
+  top: -28px;
+  animation: fall linear infinite;
+}
+
+.paused .flake {
+  animation-play-state: paused;
+}
+
+.snowball {
+  width: var(--snowball-size);
+  height: var(--snowball-size);
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 3px rgb(29 49 73 / 55%);
+}
+
+@keyframes fall {
+  from { opacity: 0; transform: translateY(0); }
+  10% { opacity: 0.9; }
+  90% { opacity: 0.9; }
+  to { opacity: 0; transform: translate(var(--drift), calc(100vh + 56px)); }
+}
+
+.bursts {
+  position: absolute;
+  inset: 0 0 auto;
+  overflow: hidden;
+}
+
+.burst {
+  position: absolute;
+}
+
+.burstFlake {
+  animation: scatter 650ms ease-out both;
+}
+
+.spark {
+  color: #ffe3a3;
+  text-shadow: 0 0 4px #b76a26, 0 0 8px #ffd88a;
+}
+
+@keyframes scatter {
+  from { opacity: 1; transform: translate(-50%, -50%) scale(0.65); }
+  to { opacity: 0; transform: translate(calc(-50% + var(--burst-x)), calc(-50% + var(--burst-y))) rotate(90deg); }
+}

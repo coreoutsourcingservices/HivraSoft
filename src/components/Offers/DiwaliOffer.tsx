@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { createPortal } from "react-dom";
-import { ArrowRight, Check, ChevronDown, ShieldCheck, ShoppingBag, Sparkles } from "lucide-react";
+import Image from "next/image";
+import gsap from "gsap";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, Check, ChevronDown, ShieldCheck, ShoppingBag } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { DIWALI_OFFER_CONFIG as campaign } from "@/lib/diwali-offer-config";
 import { getDiwaliProgress, type DiwaliCode } from "@/lib/diwali-offer";
@@ -21,27 +22,28 @@ type Props = {
 };
 
 const rupees = (amount: number) => `₹${amount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+const CRACKER_SPARKS = 26;
 
-function GoldCoin({ small = false }: { small?: boolean }) {
-  return <span className={`${styles.coin} ${small ? styles.smallCoin : ""}`} aria-hidden="true"><span>₹</span></span>;
-}
-
-function Diya({ className = "" }: { className?: string }) {
+function GiftBox({ green = false, small = false }: { green?: boolean; small?: boolean }) {
   return (
-    <svg className={className} viewBox="0 0 44 48" fill="none" aria-hidden="true">
-      <path d="M23 2c-8 9-9 15-2 21 9-3 11-11 2-21Z" fill="#F6B83E" />
-      <path d="M23 11c-4 5-4 8-1 10 4-2 5-5 1-10Z" fill="#FFF7BC" />
-      <ellipse cx="22" cy="30" rx="19" ry="5" fill="#F5C453" />
-      <path d="M3 30c2 17 36 17 38 0-9 7-29 7-38 0Z" fill="#BE7414" />
-      <path d="M8 32c7 6 21 6 28 0" stroke="#FFE58C" strokeWidth="2" />
-      <path d="M20 29c0-4 1-6 3-8" stroke="#7F4714" strokeWidth="2" />
-    </svg>
+    <Image
+      src={green ? "/images/offers/christmas-gift-green.webp" : "/images/offers/christmas-gift-red.webp"}
+      alt=""
+      width={320}
+      height={320}
+      sizes={green ? "146px" : small ? "28px" : "98px"}
+      className={`${styles.giftBox} ${small ? styles.smallGift : ""}`}
+    />
   );
 }
 
 export default function DiwaliOffer({ subtotal, productIds, appliedCode, paymentMethod, onAutoApply, applying = false, compact = false }: Props) {
   const [codes, setCodes] = useState<DiwaliCode[]>([]);
   const [celebrating, setCelebrating] = useState(false);
+  const [giftOpened, setGiftOpened] = useState(false);
+  const celebrationDialog = useRef<HTMLDialogElement>(null);
+  const celebrationCard = useRef<HTMLButtonElement>(null);
+  const celebrationPop = useRef<HTMLSpanElement>(null);
   const [expanded, setExpanded] = useState(true);
   const attempted = useRef("");
   const applyRef = useRef(onAutoApply);
@@ -89,37 +91,62 @@ export default function DiwaliOffer({ subtotal, productIds, appliedCode, payment
   // Replay on each new slab / requalification, not every render in a slab.
   const celebrationKey = eligible ? matched?._id || matched?.code : "";
   useEffect(() => {
-    if (!celebrationKey || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let stop = 0;
+    if (!celebrationKey) return;
     const start = window.setTimeout(() => {
+      setGiftOpened(false);
       setCelebrating(true);
-      stop = window.setTimeout(() => setCelebrating(false), Math.max(5_000, campaign.celebrationDurationMs));
     }, 0);
     return () => {
       window.clearTimeout(start);
-      window.clearTimeout(stop);
       setCelebrating(false);
     };
   }, [celebrationKey]);
 
+  useEffect(() => {
+    const dialog = celebrationDialog.current;
+    if (!celebrating || !dialog) return;
+    dialog.showModal();
+    const context = gsap.context(() => {
+      const card = celebrationCard.current;
+      const pop = celebrationPop.current;
+      if (!card || !pop || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const gift = card.querySelector("img");
+      const sparks = dialog.querySelectorAll<HTMLElement>("[data-cracker-spark]");
+      const radius = Math.min(window.innerWidth, window.innerHeight, 720) * 0.27;
+      const angle = (index: number) => (index / CRACKER_SPARKS) * Math.PI * 2;
+      const distance = (index: number) => radius * (0.55 + ((index * 7) % 11) / 22);
+      gsap.timeline()
+        .set(card, { opacity: 0, scale: 0.82, y: 12 })
+        .fromTo(pop, { opacity: 0, scale: 0.2 }, { opacity: 1, scale: 0.95, duration: 0.1, ease: "power2.out" })
+        .to(pop, { opacity: 0, scale: 1.45, duration: 0.24, ease: "power2.out" })
+        .set(sparks, { opacity: 1, rotation: (index: number) => index * 360 / CRACKER_SPARKS }, 0.06)
+        .to(sparks, {
+          x: (index: number) => Math.cos(angle(index)) * distance(index),
+          y: (index: number) => Math.sin(angle(index)) * distance(index),
+          scale: 0.3,
+          duration: 0.46,
+          ease: "power3.out",
+        }, 0.06)
+        .to(sparks, { opacity: 0, duration: 0.24, ease: "power1.in" }, 0.28)
+        .addLabel("reveal")
+        .to(card, { opacity: 1, scale: 1, y: 0, duration: 0.38, ease: "back.out(1.7)" }, "reveal")
+        .from(gift, { scale: 0.6, rotation: -20, y: 12, duration: 0.52, ease: "back.out(2.1)" }, "reveal");
+    }, dialog);
+    return () => {
+      context.revert();
+      dialog.close();
+    };
+  }, [celebrating, celebrationKey]);
+
   if (!target) return null;
   const cod = paymentMethod === "cod";
-  const message = !matched ? `Add ${rupees(remaining)} more to unlock your Gold Coin chance` : cod ? "Please select Pay Online to avail this offer" : paymentMethod === "online" ? "You are eligible for the offer!" : "Your Gold Coin chance is unlocked!";
+  const message = !matched ? `Add ${rupees(remaining)} more to unlock the Christmas Surprise Gift offer` : cod ? "Please select Pay Online to avail this offer" : "You are eligible for the Surprise Gift!";
   const status = !matched ? `${rupees(remaining)} away` : cod ? "Pay online" : "Unlocked";
 
   return (
     <section className={`${styles.card} ${compact ? styles.compact : ""}`} aria-label={campaign.title}>
-      <details className={styles.offerDetails}>
-        <summary>Know more <ChevronDown size={10} aria-hidden="true" /></summary>
-        <ul>
-          <li>10 lucky customers will each win a gold coin through our Diwali lucky draw.</li>
-          <li>Shop for the qualifying amount to unlock your entry.</li>
-          <li>Complete your payment online to qualify. Cash on Delivery orders are not eligible.</li>
-          <li>Winners will be selected through a lucky draw. A qualifying purchase does not guarantee a prize.</li>
-        </ul>
-      </details>
       <div className={styles.largeHeading}>
-        <div className={styles.coinArt}><span className={styles.starOne}>✦</span><span className={styles.starTwo}>✧</span><GoldCoin /><Diya className={styles.leftDiya} /><Diya className={styles.rightDiya} /></div>
+        <div className={styles.giftArt}><span className={styles.starOne}>✦</span><span className={styles.starTwo}>✧</span><GiftBox /></div>
         <div className={styles.headingCopy}>
           <span className={styles.badge}>{campaign.badge}</span>
           <h3>{campaign.title}</h3>
@@ -127,11 +154,11 @@ export default function DiwaliOffer({ subtotal, productIds, appliedCode, payment
         </div>
       </div>
       <button className={styles.compactHeading} type="button" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>
-        <GoldCoin small /><span>{campaign.title}</span><span className={styles.status}>{status}</span><ChevronDown size={14} className={expanded ? styles.chevronOpen : ""} />
+        <GiftBox small /><span>{campaign.title}</span><span className={styles.status}>{status}</span><ChevronDown size={14} className={expanded ? styles.chevronOpen : ""} />
       </button>
       <div className={`${styles.content} ${!expanded ? styles.collapsed : ""}`}>
         <p className={`${styles.compactMessage} ${matched ? styles.unlockedMessage : ""}`} aria-live="polite">{message}</p>
-        <div className={styles.progress} role="progressbar" aria-label="Diwali purchase subtotal progress" aria-valuenow={Math.round(percentage)} aria-valuemin={0} aria-valuemax={100} aria-valuetext={`${rupees(subtotal)} of ${rupees(target.minAmount)} before GST and delivery`}>
+        <div className={styles.progress} role="progressbar" aria-label="Christmas Surprise Gift purchase subtotal progress" aria-valuenow={Math.round(percentage)} aria-valuemin={0} aria-valuemax={100} aria-valuetext={`${rupees(subtotal)} of ${rupees(target.minAmount)} before GST and delivery`}>
           <span style={{ width: `${percentage}%` }} />
         </div>
         <div className={styles.amounts}><strong>{rupees(subtotal)} / {rupees(target.minAmount)}</strong><span>{matched ? <><Check size={13} /> Slab unlocked</> : `${rupees(remaining)} more to go`}</span></div>
@@ -143,19 +170,49 @@ export default function DiwaliOffer({ subtotal, productIds, appliedCode, payment
         <div className={styles.footer}><ShieldCheck size={11} /><span>Online payment only</span><span className={styles.dot}>·</span><span>Valid for a limited time</span></div>
         <p className={styles.finePrint}>Lucky draw prize. Purchase subtotal excludes GST & delivery.</p>
       </div>
-      <Diya className={styles.cornerDiya} />
-      {celebrating && createPortal(
-        <div className={styles.celebration}>
-          <div className={styles.celebrationToast} role="status"><GoldCoin small /><div><strong>Diwali offer unlocked!</strong><span>Pay online for your Gold Coin lucky draw chance</span></div><Sparkles size={20} /></div>
-          <div aria-hidden="true">
-            {Array.from({ length: campaign.coinCount }, (_, index) => (
-              <span key={`coin-${index}`} className={styles.rainCoin} style={{ left: `${(index * 37 + 3) % 100}%`, "--delay": `${(index % 12) * 0.14}s`, "--duration": `${1.8 + (index % 5) * 0.17}s`, "--drift": `${((index % 7) - 3) * 22}px` } as CSSProperties}><GoldCoin small /></span>
+      {celebrating && celebrationKey && (
+        <dialog
+          ref={celebrationDialog}
+          className={styles.celebration}
+          aria-label="Christmas Surprise Gift unlocked"
+          onClick={() => setCelebrating(false)}
+          onCancel={(event) => {
+            event.preventDefault();
+            setCelebrating(false);
+          }}
+        >
+          <span ref={celebrationPop} className={styles.celebrationPop} aria-hidden="true">✦</span>
+          <span className={styles.crackerSparks} aria-hidden="true">
+            {Array.from({ length: CRACKER_SPARKS }, (_, index) => (
+              <span key={index} data-cracker-spark />
             ))}
-            {Array.from({ length: campaign.confettiCount }, (_, index) => (
-              <span key={`burst-${index}`} className={styles.confetti} style={{ left: index % 2 ? "12%" : "88%", "--delay": `${(index % 6) * 0.21}s`, "--burst-x": `${Math.cos(index * 2.4) * 280}px`, "--burst-y": `${-100 - Math.abs(Math.sin(index * 2.4)) * 320}px`, "--confetti-color": ["#DCA62E", "#B31345", "#F3CA67", "#FFF1A6"][index % 4] } as CSSProperties} />
-            ))}
-          </div>
-        </div>, document.body,
+          </span>
+          <button
+            ref={celebrationCard}
+            type="button"
+            className={styles.celebrationCard}
+            aria-label={giftOpened ? "Close surprise gift" : "Open surprise gift"}
+            onClick={(event) => {
+              if (giftOpened) return;
+              event.stopPropagation();
+              setGiftOpened(true);
+            }}
+          >
+            {giftOpened ? (
+              <>
+                <span className={styles.openGiftLid}><GiftBox green /></span>
+                <span className={styles.openGiftBase}><GiftBox green /></span>
+                <span className={styles.giftRevealed}>
+                  <strong>You are eligible for the Surprise Gift!</strong>
+                  <span>Pay online to enter the lucky draw.</span>
+                </span>
+              </>
+            ) : <GiftBox green />}
+            <span className={styles.giftLights} aria-hidden="true">
+              <span>✦</span><span>✧</span><span>✦</span><span>✧</span>
+            </span>
+          </button>
+        </dialog>
       )}
     </section>
   );

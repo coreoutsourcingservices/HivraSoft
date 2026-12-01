@@ -862,7 +862,7 @@ export default function CartPage() {
 
 
     if (cart && cart.codeDiscount > 0 && isDiwaliCode(cart.appliedDiscountCode) && !isDiwaliCode(code)) {
-      setError("Other discount codes cannot be combined with the Diwali offer.");
+      setError("Other discount codes cannot be combined with the Christmas Surprise Gift offer.");
       return;
     }
 
@@ -2768,7 +2768,7 @@ export default function CartPage() {
 
                         positive
 
-                        label={getRegularCouponCode(cart.appliedDiscountCode) ? `Coupon ${cart.appliedDiscountCode}` : "Diwali offer benefit"}
+                        label={getRegularCouponCode(cart.appliedDiscountCode) ? `Coupon ${cart.appliedDiscountCode}` : "Christmas Surprise Gift offer benefit"}
 
                         value={`-${money(
 
@@ -2858,7 +2858,7 @@ export default function CartPage() {
                       DISCOUNT CODE
 
                       IMPORTANT:
-                      - Diwali codes use the automatic offer card above.
+                      - Seasonal codes use the automatic offer card above.
                       - Other coupon codes are entered manually here.
                       - Apply hone ke baad backend se jo actual codeDiscount
                         aayega wahi yahan aur Price Details me show hoga.
@@ -2910,7 +2910,7 @@ export default function CartPage() {
                     </div>
 
                     {cart && cart.codeDiscount > 0 && isDiwaliCode(cart.appliedDiscountCode) ? (
-                      <p className="mt-3 text-[10px] leading-relaxed text-[#80684c]">Other discount codes cannot be combined with the Diwali offer.</p>
+                      <p className="mt-3 text-[10px] leading-relaxed text-[#80684c]">Other discount codes cannot be combined with the Christmas Surprise Gift offer.</p>
                     ) : cart && getRegularCouponCode(cart.appliedDiscountCode) ? (
                       <div
                         className="

@@ -92,6 +92,7 @@ export default function FestiveCrackerEffects() {
   ======================================================= */
 
   const hiddenRoute =
+    pathname === "/" ||
     pathname === "/admin" ||
     pathname.startsWith("/admin/") ||
     pathname === "/account" ||

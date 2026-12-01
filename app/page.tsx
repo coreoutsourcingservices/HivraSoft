@@ -12,6 +12,7 @@ import {
 
 import Header from "@/src/components/Header/Header";
 import HomeWelcomePopup from "@/src/components/Storefront/HomeWelcomePopup";
+import HomeSnow from "@/src/components/Storefront/HomeSnow";
 
 import {
   useStorefrontCommerce,
@@ -6620,6 +6621,7 @@ export default function HomePage() {
 
           {/* NEW ARRIVALS */}
 
+          <HomeSnow />
           <NewArrivalsSection
             products={
               newLaunchProducts

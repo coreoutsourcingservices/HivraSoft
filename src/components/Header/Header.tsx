@@ -15,6 +15,7 @@ import {
 } from "react";
 
 import Account from "../Auth/Account";
+import styles from "./HeaderFestive.module.css";
 
 import {
   ApiError,
@@ -31,6 +32,8 @@ import {
 
 const DESKTOP_LOGO_SRC =
   "/images/logos/hivra-desktop.png.png";
+
+const FESTIVE_LOGO_SRC = "/images/logos/hivrasoft-santa.png";
 
 const MOBILE_LOGO_SRC =
   "/images/logos/hivramobile.png.png";
@@ -1278,10 +1281,10 @@ function HeaderSearch() {
    TOP TICKER
 ========================================================= */
 
-function ResellerTicker() {
+function ResellerTicker({ festive = false }: { festive?: boolean }) {
   const content = (
     <div
-      className="flex h-full min-w-[1366px] shrink-0 items-center justify-between gap-8 whitespace-nowrap px-5"
+      className={`flex h-full min-w-[1366px] shrink-0 items-center justify-between gap-8 whitespace-nowrap px-5 ${festive ? styles.tickerText : ""}`}
     >
       <span
         className="text-[9px] font-bold text-white"
@@ -1322,7 +1325,7 @@ function ResellerTicker() {
 
       <div
         aria-label="Store announcements"
-        className="hidden h-[30px] w-full overflow-hidden bg-[#B31345] md:block"
+        className={`relative hidden h-[30px] w-full overflow-hidden bg-[#B31345] md:block ${festive ? styles.ticker : ""}`}
       >
         <div
           className="flex h-full w-max items-center will-change-transform"
@@ -1950,7 +1953,7 @@ export default function Header() {
       <div
         className="sticky top-0 z-[1100] w-full"
       >
-        <ResellerTicker />
+        <ResellerTicker festive={pathname === "/"} />
 
         {/* ===============================================
             DESKTOP SERVICE BAR
@@ -2143,16 +2146,14 @@ export default function Header() {
               */}
 
               <div
-                className="relative h-[44px] w-[126px] sm:h-[46px] sm:w-[138px] md:h-[48px] md:w-[148px] xl:hidden"
+                className={`relative xl:hidden ${pathname === "/" ? "h-[54px] w-[158px] sm:h-[58px] sm:w-[170px] md:h-[62px] md:w-[182px]" : "h-[44px] w-[126px] sm:h-[46px] sm:w-[138px] md:h-[48px] md:w-[148px]"}`}
               >
                 <Image
-                  src={
-                    DESKTOP_LOGO_SRC
-                  }
+                  src={pathname === "/" ? FESTIVE_LOGO_SRC : DESKTOP_LOGO_SRC}
                   alt={resolveImageAlt("HivraSoft", "HivraSoft image")}
                   fill
                   priority
-                  sizes="148px"
+                  sizes={pathname === "/" ? "(min-width: 768px) 182px, (min-width: 640px) 170px, 158px" : "148px"}
                   className="object-contain"
                 />
               </div>
@@ -2160,12 +2161,10 @@ export default function Header() {
               {/* DESKTOP */}
 
               <div
-                className="relative hidden h-[62px] w-[230px] xl:block"
+                className={`relative hidden w-[230px] xl:block ${pathname === "/" ? "h-[78px]" : "h-[62px]"}`}
               >
                 <Image
-                  src={
-                    DESKTOP_LOGO_SRC
-                  }
+                  src={pathname === "/" ? FESTIVE_LOGO_SRC : DESKTOP_LOGO_SRC}
                   alt={resolveImageAlt("HivraSoft", "HivraSoft image")}
                   fill
                   priority
@@ -2270,6 +2269,17 @@ export default function Header() {
               </button>
             </div>
           </div>
+          {pathname === "/" && showMainHeader && (
+            <div className={styles.lights} aria-hidden="true">
+              {Array.from({ length: 5 }, (_, index) => (
+                <span className={styles.cable} key={index}>
+                  {Array.from({ length: 7 }, (_, bulb) => (
+                    <span className={styles.bulb} key={bulb} />
+                  ))}
+                </span>
+              ))}
+            </div>
+          )}
       </header>
 
       {/* =================================================

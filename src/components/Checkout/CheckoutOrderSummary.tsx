@@ -218,7 +218,7 @@ export default function CheckoutOrderSummary() {
     }
 
     if (cart && cart.codeDiscount > 0 && isDiwaliCode(cart.appliedDiscountCode)) {
-      setError("Other discount codes cannot be combined with the Diwali offer.");
+      setError("Other discount codes cannot be combined with the Christmas Surprise Gift offer.");
       return;
     }
 
@@ -759,7 +759,7 @@ export default function CheckoutOrderSummary() {
           0 ? (
             <Row
               positive
-              label={getRegularCouponCode(cart.appliedDiscountCode) ? `Coupon ${cart.appliedDiscountCode}` : "Diwali offer benefit"}
+              label={getRegularCouponCode(cart.appliedDiscountCode) ? `Coupon ${cart.appliedDiscountCode}` : "Christmas Surprise Gift offer benefit"}
               value={`-${money(
                 cart.codeDiscount
               )}`}
@@ -827,7 +827,7 @@ export default function CheckoutOrderSummary() {
           </div>
 
           {cart.codeDiscount > 0 && isDiwaliCode(cart.appliedDiscountCode) ? (
-            <p className="mt-2 text-[10px] leading-relaxed text-[#80684c]">Other discount codes cannot be combined with the Diwali offer.</p>
+            <p className="mt-2 text-[10px] leading-relaxed text-[#80684c]">Other discount codes cannot be combined with the Christmas Surprise Gift offer.</p>
           ) : getRegularCouponCode(cart.appliedDiscountCode) ? (
             <div
               className="
