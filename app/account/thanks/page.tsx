@@ -8,6 +8,7 @@ import {
 } from "react";
 
 import Header from "@/src/components/Header/Header";
+import { trackMetaPurchase } from "@/lib/meta-pixel";
 
 import {
   getLastOrder,
@@ -76,6 +77,7 @@ export default function ThanksPage() {
             params.get(
               "orderId"
             );
+          const checkoutOrder = getLastOrder();
 
           if (
             orderId
@@ -89,6 +91,7 @@ export default function ThanksPage() {
               if (
                 !cancelled
               ) {
+                if (checkoutOrder?.id === result.id) trackMetaPurchase(result);
                 setOrder(
                   result
                 );
@@ -102,14 +105,11 @@ export default function ThanksPage() {
             }
           }
 
-          const savedOrder =
-            getLastOrder();
-
           if (
             !cancelled
           ) {
             setOrder(
-              savedOrder
+              checkoutOrder
             );
           }
         } finally {

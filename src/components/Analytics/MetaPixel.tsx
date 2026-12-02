@@ -4,7 +4,7 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import Script from "next/script";
-import { META_PIXEL_ID, META_PIXEL_ENABLED, flushMetaEvents, trackMetaEvent } from "@/lib/meta-pixel";
+import { META_PIXEL_ID, META_PIXEL_ENABLED, META_PIXEL_LOADED_EVENT, flushMetaEvents, trackMetaEvent } from "@/lib/meta-pixel";
 
 /* =========================================================
    HIVRASOFT META PIXEL
@@ -42,6 +42,12 @@ function MetaPixelRouteTracker() {
 
   const previousPathname =
     useRef<string | null>(pathname);
+
+  useEffect(() => {
+    window.addEventListener(META_PIXEL_LOADED_EVENT, flushMetaEvents);
+    flushMetaEvents();
+    return () => window.removeEventListener(META_PIXEL_LOADED_EVENT, flushMetaEvents);
+  }, []);
 
   useEffect(() => {
     if (!pathname) {
@@ -120,6 +126,9 @@ export default function MetaPixel() {
               t=b.createElement(e);
               t.async=!0;
               t.src=v;
+              t.addEventListener('load', function() {
+                window.dispatchEvent(new Event('${META_PIXEL_LOADED_EVENT}'));
+              });
 
               s=b.getElementsByTagName(e)[0];
               s.parentNode.insertBefore(t,s);

@@ -2405,7 +2405,7 @@ export async function createCodOrder(
     );
 
   const order = normalizeOrder(response);
-  if (asObject(response)?.success !== false && !["failed", "cancelled", "canceled"].includes(order.status.toLowerCase())) {
+  if (asObject(response)?.success !== false) {
     trackMetaPurchase(order);
   }
   return order;
@@ -2549,7 +2549,7 @@ export async function verifyRazorpayPayment(
     );
 
   const order = normalizeOrder(response);
-  if (asObject(response)?.success !== false && !["failed", "cancelled", "canceled"].includes(order.status.toLowerCase()) && ["paid", "captured", "success", "completed"].includes(order.paymentStatus.toLowerCase())) {
+  if (asObject(response)?.success !== false) {
     trackMetaPurchase(order);
   }
   return order;
