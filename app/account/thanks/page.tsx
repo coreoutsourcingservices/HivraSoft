@@ -16,6 +16,17 @@ import {
   type OrderResult,
 } from "@/lib/checkout";
 
+const PURCHASE_RECOVERY_WINDOW_MS = 15 * 60 * 1000;
+
+function isRecentVerifiedOrder(order: OrderResult) {
+  const response = order.raw as { order?: { createdAt?: unknown } } | null;
+  const createdAt = response?.order?.createdAt;
+  if (typeof createdAt !== "string") return false;
+
+  const age = Date.now() - Date.parse(createdAt);
+  return age >= 0 && age <= PURCHASE_RECOVERY_WINDOW_MS;
+}
+
 /* =========================================================
    MONEY
 ========================================================= */
@@ -91,7 +102,12 @@ export default function ThanksPage() {
               if (
                 !cancelled
               ) {
-                if (checkoutOrder?.id === result.id) trackMetaPurchase(result);
+                if (
+                  result.id === orderId &&
+                  (checkoutOrder?.id === result.id || isRecentVerifiedOrder(result))
+                ) {
+                  trackMetaPurchase(result);
+                }
                 setOrder(
                   result
                 );
