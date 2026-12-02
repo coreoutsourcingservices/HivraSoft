@@ -94,10 +94,11 @@ export default function MetaPixel() {
           Loaded after hydration.
       =================================================== */}
 
+      {/* Next.js invokes onReady before appending this inline script. */}
       <Script
         id="hivrasoft-meta-pixel"
         strategy="afterInteractive"
-        onReady={flushMetaEvents}
+        onReady={() => queueMicrotask(flushMetaEvents)}
         dangerouslySetInnerHTML={{
           __html: `
             !function(f,b,e,v,n,t,s) {
