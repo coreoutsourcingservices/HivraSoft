@@ -1,12 +1,6 @@
 import type { SeoInput } from "./seo";
 
-export const STATIC_SEO: Record<string, SeoInput> = {
-  "/": {
-    "path": "/",
-    "title": "HivraSoft: Shop men's and women's innerwear at HivraSoft",
-    "description": "Shop men's and women's innerwear at HivraSoft. Explore bras, panties, briefs and trunks in a range of sizes, colours and styles."
-  },
-  "/about": {
+export const STATIC_SEO: Record<string, SeoInput> = {`r`n  "/": {`r`n    "path": "/",`r`n    "title": "Shop Comfortable Innerwear for Men & Women | HivraSoft",`r`n    "description": "Discover comfortable and stylish innerwear for men and women at HivraSoft. Explore our collection of everyday essentials.",`r`n  },`r`n  "/about": {
     "index": false,
     "path": "/about",
     "title": "About HivraSoft",
