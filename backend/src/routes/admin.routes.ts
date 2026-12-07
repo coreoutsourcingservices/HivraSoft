@@ -11,6 +11,7 @@ import {
   getAdminCustomerDetails,
   getAdminCustomerActivity,
   getAdminDashboard,
+  getAdminDashboardAnalytics,
   getAdminOrders,
   getAdminOrderById,
   downloadAdminOrderInvoice,
@@ -43,6 +44,7 @@ import {
   getAdminWishlistTracking,
 } from "../controllers/tracking.controller";
 import { runAbandonedCartWishlistReminders } from "../services/reminder.service";
+import { cacheAdminDashboard } from "../middleware/home-cache.middleware";
 import smtpTransporter from "../config/mail";
 import { sendEmail } from "../services/mail.service";
 import Order from "../models/Order.model";
@@ -235,7 +237,8 @@ router.get("/me", authenticateAdmin, (req: Request, res: Response) => {
 });
 
 router.post("/change-password", authenticateAdmin, changeAdminPassword);
-router.get("/dashboard", authenticateAdmin, getAdminDashboard);
+router.get("/dashboard", authenticateAdmin, cacheAdminDashboard, getAdminDashboard);
+router.get("/dashboard/analytics", authenticateAdmin, cacheAdminDashboard, getAdminDashboardAnalytics);
 router.get("/send-your-bra", authenticateAdmin, listSendYourBraAdmin);
 router.get("/send-your-bra/:id", authenticateAdmin, getSendYourBraAdmin);
 router.get("/reseller-registration", authenticateAdmin, listResellerRegistrationsAdmin);

@@ -1,7 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 
-// Only public GET endpoints used on the homepage are cached.
-// Do not cache auth, cart, checkout, or admin responses.
+// Public GET endpoints used on the homepage are cached here.
 const HOME_API_PATHS = new Set([
   "/banners/active",
   "/on-trend-picks",
@@ -11,8 +10,9 @@ const HOME_API_PATHS = new Set([
 ]);
 
 const CACHE_TTL_SECONDS = 12 * 60 * 60;
+const ADMIN_DASHBOARD_CACHE_TTL_SECONDS = 2 * 60;
 
-async function redisCommand(command: (string | number)[]): Promise<unknown> {
+async function redisCommand(command: (string | number)[], timeoutMs = 2000): Promise<unknown> {
   const url = process.env.UPSTASH_REDIS_REST_URL?.replace(/\/$/, "");
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
 
@@ -25,7 +25,7 @@ async function redisCommand(command: (string | number)[]): Promise<unknown> {
       "Content-Type": "application/json",
     },
     body: JSON.stringify(command),
-    signal: AbortSignal.timeout(2000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 
   if (!response.ok) throw new Error(`Upstash returned ${response.status}`);
@@ -60,6 +60,59 @@ export async function cacheHomeApi(req: Request, res: Response, next: NextFuncti
     if (res.statusCode >= 200 && res.statusCode < 300) {
       // Don't delay the API response while populating the shared cache.
       void redisCommand(["SET", key, JSON.stringify(body), "EX", CACHE_TTL_SECONDS]).catch(() => {});
+    }
+    return originalJson(body);
+  }) as typeof res.json;
+
+  next();
+}
+
+/** Cache authenticated dashboard responses per admin and selected date range for two minutes. */
+export async function cacheAdminDashboard(req: Request, res: Response, next: NextFunction) {
+  if (req.method !== "GET" || !["/dashboard", "/dashboard/analytics"].includes(req.path)) return next();
+
+  // Redis is optional: keep the dashboard available from MongoDB without credentials.
+  if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) {
+    return next();
+  }
+
+  const adminId = String(req.user?._id || "");
+  if (!adminId) return next();
+
+  const query = new URLSearchParams();
+  for (const [name, rawValue] of Object.entries(req.query)) {
+    if (name === "refresh") continue;
+    for (const value of Array.isArray(rawValue) ? rawValue : [rawValue]) {
+      if (typeof value === "string") query.append(name, value);
+    }
+  }
+  query.sort();
+  const key = `hivrasoft:admin:dashboard:v2:${adminId}:${req.path}:${query.toString()}`;
+  const forceRefresh = req.query.refresh === "true";
+  res.setHeader("Cache-Control", "private, no-store");
+
+  if (!forceRefresh) {
+    try {
+      const cached = await redisCommand(["GET", key], 750);
+      if (typeof cached === "string") {
+        return res.type("application/json").send(cached);
+      }
+    } catch {
+      // An Upstash outage must not prevent the dashboard from using live database data.
+    }
+  }
+
+  const originalJson = res.json.bind(res);
+  res.json = ((body: unknown) => {
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      // Populate Redis without adding cache-write latency to the dashboard response.
+      void redisCommand([
+        "SET",
+        key,
+        JSON.stringify(body),
+        "EX",
+        ADMIN_DASHBOARD_CACHE_TTL_SECONDS,
+      ]).catch(() => {});
     }
     return originalJson(body);
   }) as typeof res.json;

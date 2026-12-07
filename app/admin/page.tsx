@@ -21,6 +21,7 @@ import {
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
   type CSSProperties,
   type ReactNode,
@@ -28,10 +29,11 @@ import {
 
 import {
   getAdminDashboard,
-  getAdminOrders,
+  getAdminDashboardAnalytics,
+  type AdminDashboardAnalytics,
   type AdminDashboardData,
 } from "@/lib/admin-api";
-import { dashboardPeriodData, dashboardPeriods, type DashboardRange } from "./dashboard-period";
+import { dashboardPeriods, type DashboardRange } from "./dashboard-period";
 
 const BRAND = "#c41245";
 const BRAND_DARK = "#a50d39";
@@ -40,12 +42,23 @@ const MUTED = "#747b87";
 const BORDER = "#e5e7eb";
 
 type DashboardSnapshot = {
-  savedAt: number;
   data: AdminDashboardData;
-  orders: Record<string, unknown>[];
+  analyticsByRange: Record<string, AdminDashboardAnalytics>;
 };
 
 let dashboardMemoryCache: DashboardSnapshot | null = null;
+
+function dashboardRangeKey(range: DashboardRange) {
+  return range.from && range.to
+    ? `custom:${range.from}:${range.to}`
+    : `period:${range.period}`;
+}
+
+const EMPTY_ANALYTICS: AdminDashboardAnalytics = {
+  salesOverview: [],
+  orderStatus: { pending: 0, completed: 0, cancelled: 0 },
+  recentOrders: [],
+};
 
 const EMPTY: AdminDashboardData = {
   generatedAt: "",
@@ -113,81 +126,75 @@ const tableCellStyle: CSSProperties = {
 
 export default function AdminDashboardPage() {
   const [baseData, setData] = useState<AdminDashboardData>(EMPTY);
-  const [orders, setOrders] = useState<Record<string, unknown>[]>([]);
+  const [analytics, setAnalytics] = useState<AdminDashboardAnalytics>(EMPTY_ANALYTICS);
   const [range, setRange] = useState<DashboardRange>({ period: "7_days" });
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
-  const [ordersReady, setOrdersReady] = useState(false);
-  const data = useMemo(
-    () => ordersReady ? { ...baseData, ...dashboardPeriodData(orders, range) } : baseData,
-    [baseData, orders, ordersReady, range],
-  );
+  const data = useMemo(() => ({ ...baseData, ...analytics }), [baseData, analytics]);
   const rangeLabel = range.from ? `${range.from} to ${range.to}` : dashboardPeriods.find(([value]) => value === range.period)![1];
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [ordersLoading, setOrdersLoading] = useState(true);
+  const [analyticsLoading, setAnalyticsLoading] = useState(true);
   const [error, setError] = useState("");
+  const analyticsRequestId = useRef(0);
+
+  async function loadAnalytics(targetRange: DashboardRange, refresh = false) {
+    const key = dashboardRangeKey(targetRange);
+    const cached = dashboardMemoryCache?.analyticsByRange[key];
+    if (cached) setAnalytics(cached);
+    setAnalyticsLoading(true);
+    setError("");
+    const requestId = ++analyticsRequestId.current;
+    try {
+      const result = await getAdminDashboardAnalytics(targetRange, refresh);
+      if (requestId !== analyticsRequestId.current) return;
+      setAnalytics(result);
+      if (dashboardMemoryCache) {
+        dashboardMemoryCache = {
+          ...dashboardMemoryCache,
+          analyticsByRange: { ...dashboardMemoryCache.analyticsByRange, [key]: result },
+        };
+      }
+    } catch (err) {
+      if (requestId !== analyticsRequestId.current) return;
+      setError(err instanceof Error ? err.message : "Unable to load dashboard analytics.");
+    } finally {
+      if (requestId === analyticsRequestId.current) setAnalyticsLoading(false);
+    }
+  }
 
   async function load(refresh = false) {
-    let hasFreshCache = false;
+    const key = dashboardRangeKey(range);
     try {
       if (dashboardMemoryCache) {
-        hasFreshCache = true;
         setData(dashboardMemoryCache.data);
-        setOrders(dashboardMemoryCache.orders);
-        setOrdersReady(true);
+        setAnalytics(dashboardMemoryCache.analyticsByRange[key] || EMPTY_ANALYTICS);
         setLoading(false);
         setRefreshing(true);
       }
 
       if (refresh) {
         setRefreshing(true);
-      } else if (!hasFreshCache) {
+      } else if (!dashboardMemoryCache) {
         setLoading(true);
       }
-      setOrdersLoading(true);
+      setAnalyticsLoading(true);
 
       setError("");
-
-      const firstOrdersPromise = getAdminOrders({ page: 1, limit: 30, excludePaymentIssues: true })
-        .then((value) => ({ value }), (error: unknown) => ({ error }));
-      const response = await getAdminDashboard();
+      const [response, rangeAnalytics] = await Promise.all([
+        getAdminDashboard(refresh),
+        getAdminDashboardAnalytics(range, refresh),
+      ]);
       setData(response);
+      setAnalytics(rangeAnalytics);
       setLoading(false);
       setRefreshing(false);
-
-      const firstResult = await firstOrdersPromise;
-      if ("error" in firstResult) throw firstResult.error;
-      const first = firstResult.value;
-      const remainingPages = Array.from(
-        { length: Math.max(0, first.pagination.totalPages - 1) },
-        (_, index) => index + 2,
-      );
-
-      // The summary is already visible; order-based charts now hydrate from page one.
-      setOrders(first.orders);
-      setOrdersReady(true);
-
-      if (remainingPages.length === 0) {
-        const allOrders = first.orders;
-        setOrders(allOrders);
-        setData(response);
-        dashboardMemoryCache = { savedAt: Date.now(), data: response, orders: allOrders };
-        setOrdersLoading(false);
-        return;
-      }
-
-      // Load older order pages concurrently so every date range remains complete.
-      const pageResults = await Promise.all(remainingPages.map((page) =>
-        getAdminOrders({ page, limit: 30, excludePaymentIssues: true }),
-      ));
-      const allOrders = [...first.orders, ...pageResults.flatMap((result) => result.orders)];
-      setOrders(allOrders);
-      setData(response);
       dashboardMemoryCache = {
-        savedAt: Date.now(),
         data: response,
-        orders: allOrders,
+        analyticsByRange: {
+          ...(dashboardMemoryCache?.analyticsByRange || {}),
+          [key]: rangeAnalytics,
+        },
       };
     } catch (err) {
       setError(
@@ -198,7 +205,7 @@ export default function AdminDashboardPage() {
     } finally {
       setLoading(false);
       setRefreshing(false);
-      setOrdersLoading(false);
+      setAnalyticsLoading(false);
     }
   }
 
@@ -326,7 +333,7 @@ export default function AdminDashboardPage() {
           <button
             type="button"
             onClick={() => void load(true)}
-            disabled={refreshing || ordersLoading}
+            disabled={refreshing || analyticsLoading}
             aria-label="Refresh dashboard"
             style={{
               width: 42,
@@ -430,13 +437,13 @@ export default function AdminDashboardPage() {
       {/* SALES + ORDER STATUS */}
       <section aria-label="Dashboard date filter" style={{ ...panelStyle, padding: 16, display: "flex", flexWrap: "wrap", alignItems: "end", justifyContent: "space-between", gap: 16 }}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          {dashboardPeriods.map(([period, label]) => <button key={period} type="button" disabled={loading || refreshing || ordersLoading} aria-pressed={!range.from && range.period === period} onClick={() => { setRange({ period }); setDateFrom(""); setDateTo(""); }} className={`rounded-2xl px-5 py-4 text-xs font-semibold disabled:opacity-50 ${!range.from && range.period === period ? "bg-[#8C1839] text-white" : "bg-[#FAF8F6] text-[#211A18]"}`}>{label}</button>)}
+          {dashboardPeriods.map(([period, label]) => <button key={period} type="button" disabled={loading || refreshing || analyticsLoading} aria-pressed={!range.from && range.period === period} onClick={() => { const nextRange = { period }; setRange(nextRange); setDateFrom(""); setDateTo(""); void loadAnalytics(nextRange); }} className={`rounded-2xl px-5 py-4 text-xs font-semibold disabled:opacity-50 ${!range.from && range.period === period ? "bg-[#8C1839] text-white" : "bg-[#FAF8F6] text-[#211A18]"}`}>{label}</button>)}
         </div>
-        {ordersLoading && <p role="status" className="m-0 text-xs text-[#747b87]">Loading complete order history…</p>}
-        <form onSubmit={(event) => { event.preventDefault(); if (dateFrom && dateTo && dateFrom <= dateTo) setRange({ period: range.period, from: dateFrom, to: dateTo }); }} className="flex flex-wrap items-end gap-2">
-          <label className="flex flex-col gap-2 text-xs text-[#747b87]">From date<input required type="date" disabled={loading || refreshing || ordersLoading} value={dateFrom} max={dateTo || undefined} onChange={(event) => setDateFrom(event.target.value)} className="h-12 rounded-2xl border border-[#e5e7eb] bg-white px-3 text-[#16191f] disabled:opacity-50" /></label>
-          <label className="flex flex-col gap-2 text-xs text-[#747b87]">To date<input required type="date" disabled={loading || refreshing || ordersLoading} value={dateTo} min={dateFrom || undefined} onChange={(event) => setDateTo(event.target.value)} className="h-12 rounded-2xl border border-[#e5e7eb] bg-white px-3 text-[#16191f] disabled:opacity-50" /></label>
-          <button type="submit" disabled={loading || refreshing || ordersLoading || !dateFrom || !dateTo || dateFrom > dateTo} className="h-12 rounded-2xl bg-[#8C1839] px-5 text-xs font-semibold text-white disabled:opacity-40">Apply dates</button>
+        {analyticsLoading && <p role="status" className="m-0 text-xs text-[#747b87]">Updating dashboard analytics…</p>}
+        <form onSubmit={(event) => { event.preventDefault(); if (dateFrom && dateTo && dateFrom <= dateTo) { const nextRange = { period: range.period, from: dateFrom, to: dateTo }; setRange(nextRange); void loadAnalytics(nextRange); } }} className="flex flex-wrap items-end gap-2">
+          <label className="flex flex-col gap-2 text-xs text-[#747b87]">From date<input required type="date" disabled={loading || refreshing || analyticsLoading} value={dateFrom} max={dateTo || undefined} onChange={(event) => setDateFrom(event.target.value)} className="h-12 rounded-2xl border border-[#e5e7eb] bg-white px-3 text-[#16191f] disabled:opacity-50" /></label>
+          <label className="flex flex-col gap-2 text-xs text-[#747b87]">To date<input required type="date" disabled={loading || refreshing || analyticsLoading} value={dateTo} min={dateFrom || undefined} onChange={(event) => setDateTo(event.target.value)} className="h-12 rounded-2xl border border-[#e5e7eb] bg-white px-3 text-[#16191f] disabled:opacity-50" /></label>
+          <button type="submit" disabled={loading || refreshing || analyticsLoading || !dateFrom || !dateTo || dateFrom > dateTo} className="h-12 rounded-2xl bg-[#8C1839] px-5 text-xs font-semibold text-white disabled:opacity-40">Apply dates</button>
         </form>
       </section>
 

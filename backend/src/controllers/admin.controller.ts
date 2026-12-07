@@ -552,6 +552,158 @@ export async function getAdminDashboard(_req: Request, res: Response) {
   }
 }
 
+const DASHBOARD_PERIODS = new Set(["7_days", "1_month", "3_months", "6_months", "1_year", "all"]);
+const DASHBOARD_CANCELLED_STATUSES = ["cancelled", "canceled", "returned", "refunded"];
+
+/** GET /api/admin/dashboard/analytics - range-based analytics without downloading paginated orders. */
+export async function getAdminDashboardAnalytics(req: Request, res: Response) {
+  try {
+    const now = new Date();
+    const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const toDate = (value: string) => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+      const date = new Date(`${value}T00:00:00.000Z`);
+      return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value ? null : date;
+    };
+
+    let start = new Date(today);
+    let end = new Date(today);
+    end.setUTCHours(23, 59, 59, 999);
+
+    const fromValue = String(req.query.from || "");
+    const toValue = String(req.query.to || "");
+    const requestedPeriod = String(req.query.period || "7_days");
+    if (fromValue || toValue) {
+      const from = toDate(fromValue);
+      const to = toDate(toValue);
+      if (!from || !to || from > to) {
+        return res.status(400).json({ success: false, message: "Valid from and to dates are required." });
+      }
+      start = from;
+      end = new Date(to);
+      end.setUTCHours(23, 59, 59, 999);
+    } else {
+      if (!DASHBOARD_PERIODS.has(requestedPeriod)) {
+        return res.status(400).json({ success: false, message: "Unsupported dashboard period." });
+      }
+      if (requestedPeriod === "7_days") start.setUTCDate(start.getUTCDate() - 6);
+      else if (requestedPeriod === "all") {
+        const earliest = await Order.findOne({ $nor: [adminPaymentIssueFilter()] } as any)
+          .sort({ createdAt: 1 }).select("createdAt").lean();
+        if (earliest?.createdAt) start = new Date(earliest.createdAt);
+      } else {
+        const months = { "1_month": 1, "3_months": 3, "6_months": 6, "1_year": 12 }[requestedPeriod as "1_month" | "3_months" | "6_months" | "1_year"];
+        const dayOfMonth = start.getUTCDate();
+        start.setUTCDate(1);
+        start.setUTCMonth(start.getUTCMonth() - months);
+        const lastDay = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0)).getUTCDate();
+        start.setUTCDate(Math.min(dayOfMonth, lastDay));
+      }
+    }
+
+    const orderMatch = { createdAt: { $gte: start, $lte: end }, $nor: [adminPaymentIssueFilter()] };
+    const [dailyRows, statusRows, recentOrdersRaw] = await Promise.all([
+      Order.aggregate([
+        { $match: orderMatch },
+        {
+          $group: {
+            _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "UTC" } },
+            revenue: {
+              $sum: {
+                $cond: [
+                  { $in: [{ $toLower: { $ifNull: ["$status", "pending"] } }, DASHBOARD_CANCELLED_STATUSES.concat("failed")] },
+                  0,
+                  { $ifNull: ["$total", 0] },
+                ],
+              },
+            },
+            orders: { $sum: 1 },
+          },
+        },
+        { $sort: { _id: 1 } },
+      ]),
+      Order.aggregate([
+        { $match: orderMatch },
+        { $group: { _id: { $toLower: { $ifNull: ["$status", "pending"] } }, count: { $sum: 1 } } },
+      ]),
+      Order.find(orderMatch as any).sort({ createdAt: -1 }).limit(8).populate("user", "name email").lean(),
+    ]);
+
+    const spanDays = (end.getTime() - start.getTime()) / 86_400_000;
+    const monthly = spanDays > 180;
+    const weekly = !monthly && spanDays > 45;
+    const bucketStart = (value: Date) => {
+      const date = new Date(value);
+      date.setUTCHours(0, 0, 0, 0);
+      if (monthly) date.setUTCDate(1);
+      else if (weekly) date.setUTCDate(date.getUTCDate() - (date.getUTCDay() + 6) % 7);
+      return date;
+    };
+    const bucketKey = (value: Date) => bucketStart(value).toISOString().slice(0, 10);
+    const buckets = new Map<string, { date: string; label: string; revenue: number; orders: number }>();
+    const cursor = bucketStart(start);
+    while (cursor <= end) {
+      const key = cursor.toISOString().slice(0, 10);
+      const label = cursor.toLocaleDateString("en-IN", {
+        timeZone: "UTC",
+        month: "short",
+        ...(monthly ? { year: "2-digit" } : { day: "numeric" }),
+      });
+      buckets.set(key, { date: key, label: weekly ? `Wk ${label}` : label, revenue: 0, orders: 0 });
+      if (monthly) cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+      else cursor.setUTCDate(cursor.getUTCDate() + (weekly ? 7 : 1));
+    }
+    for (const row of dailyRows) {
+      const key = bucketKey(new Date(`${row._id}T00:00:00.000Z`));
+      const bucket = buckets.get(key);
+      if (bucket) {
+        bucket.revenue += Number(row.revenue || 0);
+        bucket.orders += Number(row.orders || 0);
+      }
+    }
+
+    const statusCounts = new Map(statusRows.map((row: any) => [String(row._id || "pending"), Number(row.count || 0)]));
+    const countStatus = (values: string[]) => values.reduce((sum, value) => sum + Number(statusCounts.get(value) || 0), 0);
+    const orderStatus = {
+      pending: countStatus(["pending", "pending_payment", "confirmed", "processing", "shipped", "out_for_delivery"]),
+      completed: countStatus(["completed", "delivered"]),
+      cancelled: countStatus(DASHBOARD_CANCELLED_STATUSES),
+    };
+    const recentOrders = recentOrdersRaw.map((order: any) => {
+      const customer = order.customer && typeof order.customer === "object" ? order.customer : {};
+      const user = order.user && typeof order.user === "object" ? order.user : {};
+      const items = Array.isArray(order.items) ? order.items : [];
+      const firstItem = items[0] && typeof items[0] === "object" ? items[0] : {};
+      return {
+        id: String(order._id),
+        orderNumber: String(order.orderNumber || ""),
+        customer: String(user.name || customer.name || customer.fullName || "Customer"),
+        amount: Number(order.total || 0),
+        status: String(order.status || "pending"),
+        date: order.createdAt,
+        imageUrl: String(firstItem.image || firstItem.imageUrl || firstItem.productImage || firstItem.photo || ""),
+        itemCount: items.length,
+      };
+    });
+
+    return res.status(200).json({
+      success: true,
+      generatedAt: now.toISOString(),
+      period: requestedPeriod,
+      from: start.toISOString().slice(0, 10),
+      to: end.toISOString().slice(0, 10),
+      salesOverview: [...buckets.values()],
+      orderStatus,
+      recentOrders,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error instanceof Error ? error.message : "Unable to load dashboard analytics.",
+    });
+  }
+}
+
 /** GET /api/admin/customers - backend-driven search, filters and pagination. */
 export async function getAdminCustomers(req: Request, res: Response) {
   try {

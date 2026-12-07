@@ -56,6 +56,8 @@ export type AdminDashboardData = {
   };
 };
 
+export type AdminDashboardAnalytics = Pick<AdminDashboardData, "salesOverview" | "orderStatus" | "recentOrders">;
+
 export type AdminCustomer = {
   _id: string;
   name: string;
@@ -79,8 +81,10 @@ export async function getAdminMe() {
   return result.user;
 }
 
-export async function getAdminDashboard() {
-  const result = await apiFetch<{ success: boolean } & AdminDashboardData>("/api/admin/dashboard");
+export async function getAdminDashboard(refresh = false) {
+  const result = await apiFetch<{ success: boolean } & AdminDashboardData>(
+    `/api/admin/dashboard${refresh ? "?refresh=true" : ""}`,
+  );
   return {
     generatedAt: result.generatedAt,
     stats: result.stats,
@@ -90,6 +94,22 @@ export async function getAdminDashboard() {
     lowStockProducts: result.lowStockProducts,
     status: result.status,
   };
+}
+
+export async function getAdminDashboardAnalytics(
+  query: { period: string; from?: string; to?: string },
+  refresh = false,
+): Promise<AdminDashboardAnalytics> {
+  const params = new URLSearchParams({ period: query.period });
+  if (query.from) params.set("from", query.from);
+  if (query.to) params.set("to", query.to);
+  if (refresh) params.set("refresh", "true");
+  return apiFetch<{
+    success: boolean;
+    salesOverview: AdminDashboardData["salesOverview"];
+    orderStatus: AdminDashboardData["orderStatus"];
+    recentOrders: AdminDashboardData["recentOrders"];
+  }>(`/api/admin/dashboard/analytics?${params.toString()}`);
 }
 
 export async function getAdminCustomers() {
