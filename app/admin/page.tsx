@@ -47,6 +47,28 @@ type DashboardSnapshot = {
 };
 
 let dashboardMemoryCache: DashboardSnapshot | null = null;
+const DASHBOARD_SESSION_CACHE_KEY = "hivrasoft-admin-dashboard-v1";
+
+function readDashboardSessionCache(): DashboardSnapshot | null {
+  try {
+    const raw = window.sessionStorage.getItem(DASHBOARD_SESSION_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as DashboardSnapshot;
+    if (!parsed?.data?.generatedAt || !parsed?.analyticsByRange) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeDashboardSessionCache(snapshot: DashboardSnapshot) {
+  dashboardMemoryCache = snapshot;
+  try {
+    window.sessionStorage.setItem(DASHBOARD_SESSION_CACHE_KEY, JSON.stringify(snapshot));
+  } catch {
+    // Session storage can be unavailable or full; in-memory cache still works.
+  }
+}
 
 function dashboardRangeKey(range: DashboardRange) {
   return range.from && range.to
@@ -149,12 +171,11 @@ export default function AdminDashboardPage() {
       const result = await getAdminDashboardAnalytics(targetRange, refresh);
       if (requestId !== analyticsRequestId.current) return;
       setAnalytics(result);
-      if (dashboardMemoryCache) {
-        dashboardMemoryCache = {
-          ...dashboardMemoryCache,
-          analyticsByRange: { ...dashboardMemoryCache.analyticsByRange, [key]: result },
-        };
-      }
+      const existing = dashboardMemoryCache ?? readDashboardSessionCache();
+      if (existing) writeDashboardSessionCache({
+        ...existing,
+        analyticsByRange: { ...existing.analyticsByRange, [key]: result },
+      });
     } catch (err) {
       if (requestId !== analyticsRequestId.current) return;
       setError(err instanceof Error ? err.message : "Unable to load dashboard analytics.");
@@ -166,16 +187,18 @@ export default function AdminDashboardPage() {
   async function load(refresh = false) {
     const key = dashboardRangeKey(range);
     try {
-      if (dashboardMemoryCache) {
-        setData(dashboardMemoryCache.data);
-        setAnalytics(dashboardMemoryCache.analyticsByRange[key] || EMPTY_ANALYTICS);
+      const cachedSnapshot = dashboardMemoryCache ?? readDashboardSessionCache();
+      if (cachedSnapshot) {
+        dashboardMemoryCache = cachedSnapshot;
+        setData(cachedSnapshot.data);
+        setAnalytics(cachedSnapshot.analyticsByRange[key] || EMPTY_ANALYTICS);
         setLoading(false);
         setRefreshing(true);
       }
 
       if (refresh) {
         setRefreshing(true);
-      } else if (!dashboardMemoryCache) {
+      } else if (!cachedSnapshot) {
         setLoading(true);
       }
       setAnalyticsLoading(true);
@@ -189,13 +212,13 @@ export default function AdminDashboardPage() {
       setAnalytics(rangeAnalytics);
       setLoading(false);
       setRefreshing(false);
-      dashboardMemoryCache = {
+      writeDashboardSessionCache({
         data: response,
         analyticsByRange: {
-          ...(dashboardMemoryCache?.analyticsByRange || {}),
+          ...(cachedSnapshot?.analyticsByRange || {}),
           [key]: rangeAnalytics,
         },
-      };
+      });
     } catch (err) {
       setError(
         err instanceof Error
