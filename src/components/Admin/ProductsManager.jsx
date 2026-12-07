@@ -371,6 +371,7 @@ export default function ProductsManager() {
   const [products, setProducts] = useState([]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [pendingPageSize, setPendingPageSize] = useState(10);
   const [pagination, setPagination] = useState({ page: 1, pageSize: 10, total: 0, totalPages: 1, totalProducts: 0 });
   const [categoryOptions, setCategoryOptions] = useState([]);
   const requestRef = useRef(0);
@@ -410,16 +411,31 @@ export default function ProductsManager() {
     setLoading(true);
     setError("");
     try {
+      const backendPageSize = 10;
+      const firstBackendPage = (page - 1) * Math.ceil(pageSize / backendPageSize) + 1;
+      const backendPageCount = Math.ceil(pageSize / backendPageSize);
       const query = new URLSearchParams({
-        page: String(page), limit: String(pageSize), search, status, category,
+        page: String(firstBackendPage), limit: String(backendPageSize), search, status, category,
         productType, stockStatus, seoStatus,
       });
-      const response = await apiFetch(`/api/products?${query}`, { method: "GET" });
+      const responses = await Promise.all(Array.from({ length: backendPageCount }, (_, index) => {
+        const pageQuery = new URLSearchParams(query);
+        pageQuery.set("page", String(firstBackendPage + index));
+        return apiFetch(`/api/products?${pageQuery}`, { method: "GET" });
+      }));
       if (request !== requestRef.current) return;
-      setProducts(getProductsFromResponse(response).map(normalizeProduct).filter(product => Boolean(product.id)));
-      setPagination(response.pagination);
-      setCategoryOptions(response.categories || []);
-      setPage(response.pagination.page);
+      const combinedProducts = responses.flatMap(response => getProductsFromResponse(response));
+      const firstPagination = responses[0]?.pagination || { page: 1, total: 0, totalProducts: 0 };
+      const total = Number(firstPagination.total) || 0;
+      setProducts(combinedProducts.slice(0, pageSize).map(normalizeProduct).filter(product => Boolean(product.id)));
+      setPagination({
+        page,
+        pageSize,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / pageSize)),
+        totalProducts: Number(firstPagination.totalProducts) || 0,
+      });
+      setCategoryOptions(responses[0]?.categories || []);
       setSelectedIds([]);
     } catch (loadError) {
       if (request === requestRef.current) setError(getErrorMessage(loadError, "Unable to load products."));
@@ -1121,7 +1137,10 @@ export default function ProductsManager() {
 
 
       <nav aria-label="Product pagination" className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <label className="flex items-center gap-2 font-medium text-[#211A18]/65">Products per page<select aria-label="Products per page" value={pageSize} disabled={loading || busy} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); setSelectedIds([]); }} className="rounded-xl border border-[#211A18]/15 bg-white px-3 py-2 text-[#211A18]">{[10, 15, 30, 100].map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 font-medium text-[#211A18]/65">Products per page<select aria-label="Products per page" value={pendingPageSize} disabled={loading || busy} onChange={(event) => setPendingPageSize(Number(event.target.value))} className="rounded-xl border border-[#211A18]/15 bg-white px-3 py-2 text-[#211A18]">{[10, 15, 30, 100].map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
+          <button type="button" disabled={loading || busy || pendingPageSize === pageSize} onClick={() => { setPageSize(pendingPageSize); setPage(1); setSelectedIds([]); }} className="rounded-xl border border-[#8C1839]/25 bg-white px-4 py-2 font-semibold text-[#8C1839] disabled:cursor-not-allowed disabled:opacity-40">Apply</button>
+        </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
           <button type="button" disabled={loading || busy || page <= 1} onClick={() => setPage(current => current - 1)} className="rounded-xl border border-[#211A18]/15 bg-white px-4 py-2 font-semibold disabled:opacity-40">Previous</button>
           {Array.from({ length: pagination.totalPages }, (_, index) => index + 1).filter((number) => number === 1 || number === pagination.totalPages || Math.abs(number - page) <= 2).map((number, index, numbers) => <Fragment key={number}>{index > 0 && number - numbers[index - 1] > 1 ? <span className="px-1 text-[#211A18]/45">…</span> : null}<button type="button" aria-current={number === page ? "page" : undefined} disabled={loading || busy} onClick={() => setPage(number)} className={`min-w-9 rounded-xl border px-3 py-2 font-semibold ${number === page ? "border-[#8C1839] bg-[#8C1839] text-white" : "border-[#211A18]/15 bg-white text-[#211A18]"}`}>{number}</button></Fragment>)}
