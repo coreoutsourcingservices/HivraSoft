@@ -39,6 +39,14 @@ const TEXT = "#16191f";
 const MUTED = "#747b87";
 const BORDER = "#e5e7eb";
 
+type DashboardSnapshot = {
+  savedAt: number;
+  data: AdminDashboardData;
+  orders: Record<string, unknown>[];
+};
+
+let dashboardMemoryCache: DashboardSnapshot | null = null;
+
 const EMPTY: AdminDashboardData = {
   generatedAt: "",
   stats: {
@@ -116,10 +124,19 @@ export default function AdminDashboardPage() {
   const [error, setError] = useState("");
 
   async function load(refresh = false) {
+    let hasFreshCache = false;
     try {
+      if (!refresh && dashboardMemoryCache) {
+        hasFreshCache = true;
+        setData(dashboardMemoryCache.data);
+        setOrders(dashboardMemoryCache.orders);
+        setLoading(false);
+        setRefreshing(true);
+      }
+
       if (refresh) {
         setRefreshing(true);
-      } else {
+      } else if (!hasFreshCache) {
         setLoading(true);
       }
 
@@ -127,13 +144,21 @@ export default function AdminDashboardPage() {
 
       const response = await getAdminDashboard();
       const first = await getAdminOrders({ page: 1, limit: 100, excludePaymentIssues: true });
-      const allOrders = [...first.orders];
-      for (let page = 2; page <= first.pagination.totalPages; page++) {
-        const result = await getAdminOrders({ page, limit: 100, excludePaymentIssues: true });
-        allOrders.push(...result.orders);
-      }
+      const remainingPages = Array.from(
+        { length: Math.max(0, first.pagination.totalPages - 1) },
+        (_, index) => index + 2,
+      );
+      const pageResults = await Promise.all(remainingPages.map((page) =>
+        getAdminOrders({ page, limit: 100, excludePaymentIssues: true }),
+      ));
+      const allOrders = [...first.orders, ...pageResults.flatMap((result) => result.orders)];
       setOrders(allOrders);
       setData(response);
+      dashboardMemoryCache = {
+        savedAt: Date.now(),
+        data: response,
+        orders: allOrders,
+      };
     } catch (err) {
       setError(
         err instanceof Error
