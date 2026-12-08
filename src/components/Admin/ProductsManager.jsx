@@ -22,11 +22,17 @@ import {
 
   Eye,
 
+  Check,
+
+  LoaderCircle,
+
   Pencil,
 
   RefreshCw,
 
   Search,
+
+  X,
 
   Trash2,
 
@@ -388,6 +394,10 @@ export default function ProductsManager() {
 
   const [search, setSearch] = useState("");
 
+  const [listStateRestored, setListStateRestored] = useState(false);
+
+  const [returnProductId, setReturnProductId] = useState("");
+
   const [status, setStatus] = useState("all");
 
   const [category, setCategory] = useState("all");
@@ -403,6 +413,59 @@ export default function ProductsManager() {
   const [selectedIds, setSelectedIds] = useState([]);
 
   const [bulkAction, setBulkAction] = useState("");
+
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem("hivrasoft-admin-products-list-state");
+      setReturnProductId(sessionStorage.getItem("hivrasoft-admin-products-return-product-id") || "");
+      if (saved) {
+        const state = JSON.parse(saved);
+        if (Number.isInteger(state.page) && state.page > 0) setPage(state.page);
+        if ([10, 15, 30, 100].includes(state.pageSize)) {
+          setPageSize(state.pageSize);
+          setPendingPageSize(state.pageSize);
+        }
+        const returningProductId = sessionStorage.getItem("hivrasoft-admin-products-return-product-id") || "";
+        setSearch(returningProductId ? "" : (typeof state.search === "string" ? state.search : ""));
+        setStatus(returningProductId ? "all" : (state.status || "all"));
+        setCategory(returningProductId ? "all" : (state.category || "all"));
+        setProductType(returningProductId ? "all" : (state.productType || "all"));
+        setStockStatus(returningProductId ? "all" : (state.stockStatus || "all"));
+        setSeoStatus(returningProductId ? "all" : (state.seoStatus || "all"));
+      }
+    } catch {
+      sessionStorage.removeItem("hivrasoft-admin-products-list-state");
+    } finally {
+      setListStateRestored(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!listStateRestored) return;
+    sessionStorage.setItem("hivrasoft-admin-products-list-state", JSON.stringify({
+      page, pageSize, search, status, category, productType, stockStatus, seoStatus,
+    }));
+  }, [listStateRestored, page, pageSize, search, status, category, productType, stockStatus, seoStatus]);
+
+  useEffect(() => {
+    if (loading || !listStateRestored) return;
+    if (sessionStorage.getItem("hivrasoft-admin-products-restore-scroll") !== "1") return;
+    const scroll = new URLSearchParams(window.location.search).get("productsScroll");
+    sessionStorage.removeItem("hivrasoft-admin-products-restore-scroll");
+    const restore = () => {
+      const productRow = returnProductId
+        ? document.querySelector(`[data-product-id="${CSS.escape(returnProductId)}"]`)
+        : null;
+      if (productRow) {
+        productRow.scrollIntoView({ block: "center", behavior: "instant" });
+      } else if (scroll && /^\d+$/.test(scroll)) {
+        window.scrollTo({ top: Number(scroll), behavior: "instant" });
+      }
+      sessionStorage.removeItem("hivrasoft-admin-products-return-product-id");
+      setReturnProductId("");
+    };
+    requestAnimationFrame(restore);
+  }, [loading, listStateRestored, products, returnProductId]);
 
 
 
@@ -445,9 +508,10 @@ export default function ProductsManager() {
   }, [page, pageSize, search, status, category, productType, stockStatus, seoStatus]);
 
   useEffect(() => {
+    if (!listStateRestored) return;
     void loadProducts();
     return () => { requestRef.current++; };
-  }, [loadProducts]);
+  }, [loadProducts, listStateRestored]);
 
   const changeFilter = (setter, value) => {
     setter(value);
@@ -1231,6 +1295,8 @@ export default function ProductsManager() {
 
                 busy={busy}
 
+                onStockUpdated={loadProducts}
+
               />
 
             ))
@@ -1249,7 +1315,9 @@ export default function ProductsManager() {
 
 
 
-function ProductRow({ product, selected, onToggleSelected, onDelete, busy }) {
+function ProductRow({ product, selected, onToggleSelected, onDelete, busy, onStockUpdated }) {
+
+  const [stockEditorOpen, setStockEditorOpen] = useState(false);
 
   const [selectedColorId, setSelectedColorId] = useState(
 
@@ -1269,6 +1337,14 @@ function ProductRow({ product, selected, onToggleSelected, onDelete, busy }) {
 
   const totalStockTone = stockTone(product.totalStock);
 
+  function openProductEditor() {
+    const listUrl = `${window.location.pathname}${window.location.search}`;
+    const returnTo = `${listUrl}${listUrl.includes("?") ? "&" : "?"}productsReturn=1&productsScroll=${Math.round(window.scrollY)}`;
+    sessionStorage.setItem("hivrasoft-admin-products-return-url", returnTo);
+    sessionStorage.setItem("hivrasoft-admin-products-return-product-id", product.id);
+    window.location.assign(`/admin/products/${encodeURIComponent(product.id)}/edit?returnTo=${encodeURIComponent(returnTo)}`);
+  }
+
   const currentSeoScore = selectedColor?.seoScore ?? product.seoScore;
 
   const currentFocusKeyword =
@@ -1281,7 +1357,7 @@ function ProductRow({ product, selected, onToggleSelected, onDelete, busy }) {
 
   return (
 
-    <div className={`grid w-full min-w-0 items-start gap-3 border-b border-[#211A18]/10 px-4 py-4 transition-colors last:border-b-0 ${selectedColor && product.isColor ? "bg-[#FFFCFB]" : "hover:bg-[#FFFCFB]"}`}
+    <div data-product-id={product.id} className={`grid w-full min-w-0 items-start gap-3 border-b border-[#211A18]/10 px-4 py-4 transition-colors last:border-b-0 ${selectedColor && product.isColor ? "bg-[#FFFCFB]" : "hover:bg-[#FFFCFB]"}`}
       style={{ gridTemplateColumns: "32px minmax(260px,1.7fr) 72px 104px minmax(170px,1.05fr) 116px 90px 108px" }}>
 
       <div className="pt-7">
@@ -1466,6 +1542,16 @@ function ProductRow({ product, selected, onToggleSelected, onDelete, busy }) {
 
           <span className="text-[13px] font-bold text-[#211A18]">{product.totalStock}</span>
 
+          <button
+            type="button"
+            onClick={() => setStockEditorOpen(true)}
+            title={`Edit stock for ${product.name}`}
+            aria-label={`Edit stock for ${product.name}`}
+            className="grid h-6 w-6 place-items-center rounded-md border border-[#8C1839]/15 bg-white text-[#8C1839] transition hover:bg-[#8C1839] hover:text-white"
+          >
+            <Pencil size={11} />
+          </button>
+
           <span className={`text-[7px] font-semibold ${totalStockTone.text}`}>
 
             {totalStockTone.label}
@@ -1532,6 +1618,17 @@ function ProductRow({ product, selected, onToggleSelected, onDelete, busy }) {
 
 
 
+      {stockEditorOpen ? (
+        <StockEditorModal
+          product={product}
+          onClose={() => setStockEditorOpen(false)}
+          onSaved={async () => {
+            setStockEditorOpen(false);
+            await onStockUpdated();
+          }}
+        />
+      ) : null}
+
       <div className="pt-3">
 
         <div className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[10px] font-black ${seo.badge}`}>
@@ -1570,9 +1667,11 @@ function ProductRow({ product, selected, onToggleSelected, onDelete, busy }) {
 
       <div className="flex min-w-0 items-center gap-1.5 pt-4">
 
-        <Link
+        <button
 
-          href={`/admin/products/${product.id}/edit`}
+          type="button"
+
+          onClick={openProductEditor}
 
           title="Edit product"
 
@@ -1584,7 +1683,7 @@ function ProductRow({ product, selected, onToggleSelected, onDelete, busy }) {
 
           <Pencil size={14} />
 
-        </Link>
+        </button>
 
 
 
@@ -1641,6 +1740,92 @@ function ProductRow({ product, selected, onToggleSelected, onDelete, busy }) {
 }
 
 
+
+function StockEditorModal({ product, onClose, onSaved }) {
+
+  const [colorId, setColorId] = useState(
+    product.colors.find((color) => color.isDefault)?.id || product.colors[0]?.id || ""
+  );
+
+  const [stocks, setStocks] = useState(() => Object.fromEntries(
+    product.colors.flatMap((color) => color.sizes.map((size) => [size.id, String(size.stock)]))
+  ));
+
+  const [saving, setSaving] = useState(false);
+
+  const [error, setError] = useState("");
+
+  const activeColor = product.colors.find((color) => color.id === colorId) || product.colors[0];
+
+  async function saveStock() {
+    setSaving(true);
+    setError("");
+    try {
+      for (const size of activeColor?.sizes || []) {
+        const stock = Number(stocks[size.id]);
+        if (!Number.isInteger(stock) || stock < 0) {
+          throw new Error(`${size.size}: enter a whole number 0 or greater.`);
+        }
+      }
+      for (const size of activeColor?.sizes || []) {
+        if (Number(stocks[size.id]) === size.stock) continue;
+        await apiFetch(
+          `/api/products/${encodeURIComponent(product.id)}/colors/${encodeURIComponent(activeColor.slug)}/sizes/${encodeURIComponent(size.id)}`,
+          { method: "PATCH", body: { stock: Number(stocks[size.id]) } }
+        );
+      }
+      await onSaved();
+    } catch (saveError) {
+      setError(getErrorMessage(saveError, "Unable to update stock."));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-[100] grid place-items-center bg-[#211A18]/45 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) onClose(); }}>
+      <section role="dialog" aria-modal="true" aria-labelledby={`stock-editor-title-${product.id}`} className="w-full max-w-xl overflow-hidden rounded-2xl border border-[#211A18]/10 bg-white shadow-2xl">
+        <header className="flex items-start justify-between border-b border-[#211A18]/10 px-5 py-4">
+          <div className="min-w-0">
+            <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-[#8C1839]">Inventory</p>
+            <h2 id={`stock-editor-title-${product.id}`} className="mt-1 truncate text-base font-semibold text-[#211A18]">Edit stock</h2>
+            <p className="mt-1 truncate text-xs text-[#211A18]/55">{product.name}</p>
+          </div>
+          <button type="button" onClick={onClose} disabled={saving} aria-label="Close stock editor" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[#211A18]/55 hover:bg-[#F4F0ED] disabled:opacity-40"><X size={17} /></button>
+        </header>
+
+        <div className="max-h-[65vh] overflow-y-auto px-5 py-4">
+          {product.colors.length > 1 ? (
+            <div className="mb-5 flex flex-wrap gap-2" aria-label="Product colors">
+              {product.colors.map((color) => (
+                <button key={color.id} type="button" onClick={() => setColorId(color.id)} aria-pressed={color.id === activeColor?.id} className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium transition ${color.id === activeColor?.id ? "border-[#8C1839] bg-[#FFF7F8] text-[#8C1839]" : "border-[#211A18]/15 bg-white text-[#211A18]/70 hover:border-[#8C1839]/50"}`}>
+                  <span className="h-3 w-3 rounded-full border border-black/10" style={{ backgroundColor: color.hex || "#D9D9D9" }} />{color.name}
+                </button>
+              ))}
+            </div>
+          ) : activeColor ? <p className="mb-4 text-xs font-semibold text-[#8C1839]">{activeColor.name}</p> : null}
+
+          {activeColor?.sizes.length ? (
+            <div className="space-y-2">
+              {activeColor.sizes.map((size) => (
+                <label key={size.id} className="flex items-center justify-between gap-4 rounded-xl border border-[#211A18]/10 bg-[#FAF8F6] px-3 py-2.5">
+                  <span className="min-w-0"><span className="block text-sm font-semibold text-[#211A18]">{size.size}</span><span className="text-[10px] text-[#211A18]/45">Current stock: {size.stock}</span></span>
+                  <span className="flex items-center gap-2 text-xs text-[#211A18]/60">Stock<input type="number" min="0" step="1" inputMode="numeric" value={stocks[size.id] ?? "0"} onChange={(event) => setStocks((current) => ({ ...current, [size.id]: event.target.value }))} className="h-9 w-24 rounded-lg border border-[#211A18]/15 bg-white px-2 text-sm font-semibold text-[#211A18] outline-none focus:border-[#8C1839]" /></span>
+                </label>
+              ))}
+            </div>
+          ) : <p className="rounded-xl bg-[#FAF8F6] px-4 py-8 text-center text-sm text-[#211A18]/50">This color has no sizes to update.</p>}
+          {error ? <p role="alert" className="mt-3 text-xs text-red-600">{error}</p> : null}
+        </div>
+
+        <footer className="flex justify-end gap-2 border-t border-[#211A18]/10 px-5 py-4">
+          <button type="button" onClick={onClose} disabled={saving} className="h-10 rounded-lg border border-[#211A18]/15 px-4 text-xs font-semibold text-[#211A18]/70 hover:bg-[#FAF8F6] disabled:opacity-50">Cancel</button>
+          <button type="button" onClick={saveStock} disabled={saving || !(activeColor?.sizes.length)} className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#8C1839] px-4 text-xs font-semibold text-white hover:bg-[#70132D] disabled:cursor-not-allowed disabled:opacity-50">{saving ? <LoaderCircle size={14} className="animate-spin" /> : <Check size={14} />} {saving ? "Saving…" : "Save stock"}</button>
+        </footer>
+      </section>
+    </div>
+  );
+}
 
 function FilterSelect({ value, onChange, children }) {
 

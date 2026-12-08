@@ -10,6 +10,8 @@ import {
 } from "react";
 import DescriptionEditor from "./DescriptionEditor";
 import { useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import {
   analyzeProductSeo,
   hasKeyword,
@@ -311,6 +313,21 @@ export default function ProductForm({
 }: Props) {
   const router =
     useRouter();
+
+  const searchParams = useSearchParams();
+
+  const returnTo = searchParams.get("returnTo");
+
+  function goBackToProductList() {
+    const savedReturnTo = sessionStorage.getItem("hivrasoft-admin-products-return-url");
+    const destination = returnTo || savedReturnTo;
+    if (destination?.startsWith("/admin/products")) {
+      sessionStorage.setItem("hivrasoft-admin-products-restore-scroll", "1");
+      router.push(destination);
+      return;
+    }
+    router.push("/admin/products");
+  }
 
   const isEdit =
     mode === "edit";
@@ -2328,6 +2345,14 @@ export default function ProductForm({
       }
       className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(140,24,57,0.09),_transparent_28%),linear-gradient(180deg,#F9F7F4_0%,#F4F0EC_100%)] px-4 py-7 md:px-8 md:py-10"
     >
+      {isEdit ? (
+        <div className="sticky top-[100px] z-40 mx-auto mb-3 flex w-full max-w-[1440px] justify-start px-1 pt-1">
+          <button type="button" onClick={goBackToProductList} className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#211A18]/15 bg-white/95 px-4 text-xs font-semibold text-[#211A18] shadow-md backdrop-blur transition hover:border-[#8C1839]/35 hover:text-[#8C1839]">
+            <ArrowLeft size={15} /> Back to all products
+          </button>
+        </div>
+      ) : null}
+
       <div className="mx-auto w-full max-w-[1440px]">
         {/* =================================================
             PREMIUM HEADER
