@@ -59,7 +59,7 @@ const API_URL = (
 
 // Invalidate browser snapshots containing image URLs from the previous Cloudinary account.
 const HOME_CACHE_KEY =
-  "hivra:home-page:v4";
+  "hivra:home-page:v5";
 
 const HOME_CACHE_TTL =
   process.env.NODE_ENV === "development" ? 0 : 12 * 60 * 60 * 1000;
@@ -600,6 +600,8 @@ function readHomePageCache():
   }
 
   try {
+    window.localStorage.removeItem("hivra:home-page:v4");
+
     const raw =
       window.localStorage.getItem(
         HOME_CACHE_KEY
@@ -608,6 +610,11 @@ function readHomePageCache():
     if (
       !raw
     ) {
+      return null;
+    }
+
+    if (raw.includes("res.cloudinary.com/stj8sk92/")) {
+      window.localStorage.removeItem(HOME_CACHE_KEY);
       return null;
     }
 
@@ -6241,7 +6248,10 @@ export default function HomePage() {
     let mounted =
       true;
 
+    let fetchingHome = false;
+
     async function loadHome() {
+      if (!mounted || fetchingHome) return;
       const cached =
         readHomePageCache();
 
@@ -6290,6 +6300,7 @@ export default function HomePage() {
       }
 
       /* Refresh expired/missing data from the backend (Upstash-backed). */
+      fetchingHome = true;
 
       const [
         bannerResponse,
@@ -6319,6 +6330,8 @@ export default function HomePage() {
             "/api/products/active"
           ),
         ]);
+
+      fetchingHome = false;
 
       if (
         !mounted
@@ -6417,69 +6430,21 @@ export default function HomePage() {
        CROSS-TAB CACHE SYNC
     ===================================================== */
 
-    function handleStorage(
-      event:
-        StorageEvent
-    ) {
-      if (
-        event.key !==
-          HOME_CACHE_KEY ||
-        !event.newValue ||
-        !mounted
-      ) {
-        return;
-      }
+    function handleStorage(event: StorageEvent) {
+      if (event.key !== HOME_CACHE_KEY && event.key !== null) return;
+      void loadHome();
+    }
 
-      try {
-        const parsed =
-          JSON.parse(
-            event.newValue
-          ) as HomePageCache;
-
-        if (
-          !Array.isArray(
-            parsed.banners
-          )
-        ) {
-          return;
-        }
-
-        setBanners(
-          parsed.banners
-        );
-
-        setTrendItems(
-          parsed.trendItems ||
-            []
-        );
-
-        setAlwaysItems(
-          parsed.alwaysItems ||
-            []
-        );
-
-        setNewLaunchProducts(
-          parsed.newLaunchProducts ||
-            []
-        );
-
-        setActiveProducts(
-          parsed.activeProducts ||
-            []
-        );
-
-        setLoading(
-          false
-        );
-      } catch {
-        // Ignore invalid cache written by another tab.
-      }
+    function refreshVisibleHome() {
+      if (document.visibilityState === "visible") void loadHome();
     }
 
     window.addEventListener(
       "storage",
       handleStorage
     );
+    window.addEventListener("focus", refreshVisibleHome);
+    document.addEventListener("visibilitychange", refreshVisibleHome);
 
     return () => {
       mounted =
@@ -6489,6 +6454,8 @@ export default function HomePage() {
         "storage",
         handleStorage
       );
+      window.removeEventListener("focus", refreshVisibleHome);
+      document.removeEventListener("visibilitychange", refreshVisibleHome);
     };
   }, []);
 
