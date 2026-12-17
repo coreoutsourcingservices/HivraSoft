@@ -77,25 +77,17 @@ const bannerMulter =
   multer({
     storage,
     fileFilter,
-    limits: {
-      fileSize:
-        100 * 1024 * 1024,
-      files: 40,
-    },
   });
 
 export const bannerUpload =
   bannerMulter.fields([
     {
       name: "images",
-      maxCount: 20,
     },
     {
       name: "videos",
-      maxCount: 10,
     },
     {
       name: "posters",
-      maxCount: 10,
     },
   ]);

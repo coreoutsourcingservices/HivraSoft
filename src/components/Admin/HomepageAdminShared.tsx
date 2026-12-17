@@ -14,17 +14,29 @@ export type HomepageImage = {
 
 async function prepareHomepageImage(file: File): Promise<File> {
   if (!file.type.startsWith("image/")) throw new Error("Choose an image file.");
-  if (file.size <= 3 * 1024 * 1024) return file;
+  const uploadTargetBytes = 700 * 1024;
+  if (file.size <= uploadTargetBytes) return file;
   const bitmap = await createImageBitmap(file);
   try {
-    const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
+    let scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
     const context = canvas.getContext("2d");
     if (!context) throw new Error("Could not prepare this image. Try a JPG or PNG photo.");
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("Could not compress this image.")), "image/jpeg", 0.82));
+    let quality = 0.76;
+    let blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("Could not compress this image.")), "image/jpeg", quality));
+    while (blob.size > uploadTargetBytes && (quality > 0.5 || scale > 0.55)) {
+      if (quality > 0.5) quality = Math.max(0.5, quality - 0.1);
+      else {
+        scale *= 0.8;
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      }
+      blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("Could not compress this image.")), "image/jpeg", quality));
+    }
     return new File([blob], file.name.replace(/\.[^.]+$/, ".jpg"), { type: "image/jpeg", lastModified: Date.now() });
   } finally {
     bitmap.close();

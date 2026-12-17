@@ -9,5 +9,4 @@ export const reviewUpload = multer({
     if (![...imageTypes, ...videoTypes].includes(file.mimetype)) return cb(new Error("Only JPG, PNG, WEBP, AVIF, MP4, WEBM and MOV review media are allowed."));
     cb(null, true);
   },
-  limits: { fileSize: 25 * 1024 * 1024, files: 8 },
-}).fields([{ name: "images", maxCount: 5 }, { name: "videos", maxCount: 3 }]);
+}).fields([{ name: "images" }, { name: "videos" }]);

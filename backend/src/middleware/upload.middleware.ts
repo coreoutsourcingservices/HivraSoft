@@ -60,18 +60,4 @@ export const upload =
 
     fileFilter,
 
-    limits: {
-      /*
-       * Maximum 25 MB per image; large homepage images are compressed in the browser first.
-       */
-      fileSize:
-        25 *
-        1024 *
-        1024,
-
-      /*
-       * Maximum files in one request
-       */
-      files: 10,
-    },
   });

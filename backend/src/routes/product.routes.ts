@@ -139,8 +139,7 @@ router.post(
   requireAdmin,
 
   upload.array(
-    "images",
-    10
+    "images"
   ),
 
   uploadProductColorImagesController
