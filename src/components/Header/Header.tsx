@@ -1897,6 +1897,14 @@ export default function Header() {
       buyGetOffer,
     ]);
 
+  const visibleNavigationItems = navigationItems.filter((item) => {
+    const slug = item.type === "category"
+      ? cleanSlug(item.category.slug)
+      : cleanSlug(item.href);
+    const label = item.type === "category" ? item.category.name : item.name;
+    return slug !== "reseller-registration" && !/reseller\s+registration/i.test(label);
+  });
+
   /* =======================================================
      MOBILE TOGGLE
   ======================================================= */
@@ -2181,7 +2189,7 @@ export default function Header() {
             <nav
               className="hidden h-full min-w-0 flex-1 items-center justify-center gap-[18px] xl:flex 2xl:gap-[22px]"
             >
-              {navigationItems.map(
+              {visibleNavigationItems.map(
                 (
                   item
                 ) => {
@@ -2215,6 +2223,7 @@ export default function Header() {
                   );
                 }
               )}
+              <DesktopOfferLink href="/about-us">About Us</DesktopOfferLink>
             </nav>
 
             {/* ===========================================
@@ -2442,7 +2451,7 @@ export default function Header() {
             {/* NAV */}
 
             <div>
-              {navigationItems.map(
+              {visibleNavigationItems.map(
                 (
                   item
                 ) => {
@@ -2498,6 +2507,7 @@ export default function Header() {
                   );
                 }
               )}
+              <MobileOfferLink href="/about-us" onNavigate={() => setMobileOpen(false)}>About Us</MobileOfferLink>
             </div>
           </aside>
         </div>

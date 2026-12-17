@@ -13,6 +13,7 @@ import {
 import {
   upload,
 } from "../middleware/upload.middleware";
+import multer from "multer";
 
 import {
   uploadImageController,
@@ -47,6 +48,13 @@ router.post(
   upload.single("image"),
   uploadImageController
 );
+
+router.use((error: unknown, _req: import("express").Request, res: import("express").Response, next: import("express").NextFunction) => {
+  if (error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE") {
+    return res.status(413).json({ success: false, message: "Image is too large for the server upload limit. Choose a smaller image and try again." });
+  }
+  return next(error);
+});
 
 router.patch(
   "/image",

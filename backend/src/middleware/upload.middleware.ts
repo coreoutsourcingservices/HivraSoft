@@ -62,10 +62,10 @@ export const upload =
 
     limits: {
       /*
-       * Maximum 10 MB per image
+       * Maximum 25 MB per image; large homepage images are compressed in the browser first.
        */
       fileSize:
-        10 *
+        25 *
         1024 *
         1024,
 

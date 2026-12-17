@@ -52,6 +52,10 @@ const CUSTOMER_SUPPORT = [
     name: "Contact Us",
     href: "/contact",
   },
+  {
+    name: "About Us",
+    href: "/about-us",
+  },
 ];
 
 /* =========================================================
@@ -636,6 +640,9 @@ export default async function Footer() {
                     >
                       support@hivrasoft.com
                     </a>
+                    <a href="mailto:hivrasoft@gmail.com" className="break-all font-semibold">
+                      hivrasoft@gmail.com
+                    </a>
                   </MobileContactItem>
 
                   {/* ADDRESS */}
@@ -708,11 +715,11 @@ export default async function Footer() {
                 </a>
               </ContactItem>
 
-              <ContactItem
-                icon={
-                  <MailIcon />
-                }
-              >
+                  <ContactItem
+                    icon={
+                      <MailIcon />
+                    }
+                  >
                 <strong>
                   Email:-
                 </strong>
@@ -723,6 +730,9 @@ export default async function Footer() {
                 >
                   support@hivrasoft.com
                 </a>
+                  <a href="mailto:hivrasoft@gmail.com" className="break-all font-semibold">
+                    hivrasoft@gmail.com
+                  </a>
               </ContactItem>
 
               <ContactItem
@@ -741,6 +751,11 @@ export default async function Footer() {
                   Noida, Uttar Pradesh,
                   201301
                 </span>
+              </ContactItem>
+
+              <ContactItem icon={<MailIcon />}>
+                <strong>GSTIN:-</strong>
+                <span className="break-words">09AMDPG3184E2Z7</span>
               </ContactItem>
             </div>
           </div>

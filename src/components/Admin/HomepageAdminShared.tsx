@@ -12,6 +12,25 @@ export type HomepageImage = {
   publicId: string;
 };
 
+async function prepareHomepageImage(file: File): Promise<File> {
+  if (!file.type.startsWith("image/")) throw new Error("Choose an image file.");
+  if (file.size <= 3 * 1024 * 1024) return file;
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Could not prepare this image. Try a JPG or PNG photo.");
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("Could not compress this image.")), "image/jpeg", 0.82));
+    return new File([blob], file.name.replace(/\.[^.]+$/, ".jpg"), { type: "image/jpeg", lastModified: Date.now() });
+  } finally {
+    bitmap.close();
+  }
+}
+
 export type HomepageCategory = {
   _id: string;
   name: string;
@@ -137,7 +156,8 @@ export function ImageUploadField({
       setUploading(true);
       setError("");
       const formData = new FormData();
-      formData.append("image", file);
+      const preparedFile = await prepareHomepageImage(file);
+      formData.append("image", preparedFile);
       formData.append("folder", folder);
       formData.append("imageName", `homepage-${Date.now()}-${file.name}`);
 
