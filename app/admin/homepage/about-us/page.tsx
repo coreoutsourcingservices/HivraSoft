@@ -54,7 +54,7 @@ function AboutCropPreview({ url, title, ratio, x = 50, y = 50, zoom = 100, topAr
   const [loading, setLoading] = useState(Boolean(url)); const [failed, setFailed] = useState(false);
   const frameRef = useRef<HTMLDivElement>(null);
   const gesture = useRef<{ mode: "move" | "zoom"; pointerId: number; startX: number; startY: number; cropX: number; cropY: number; zoom: number; width: number; height: number } | null>(null);
-  function beginCrop(event: React.PointerEvent<HTMLDivElement>, mode: "move" | "zoom") {
+  function beginCrop(event: React.PointerEvent<HTMLElement>, mode: "move" | "zoom") {
     if (!frameRef.current) return; event.preventDefault(); event.stopPropagation();
     const rect = frameRef.current.getBoundingClientRect();
     gesture.current = { mode, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, cropX: x, cropY: y, zoom, width: rect.width, height: rect.height };

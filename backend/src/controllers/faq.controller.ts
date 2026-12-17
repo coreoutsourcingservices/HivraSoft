@@ -12,7 +12,7 @@ const FAQ_HTML_OPTIONS: sanitizeHtml.IOptions = {
 
 function faqInput(body: any) {
   const question = typeof body?.question === "string" ? body.question.trim() : "";
-  const answerFormat = body?.answerFormat === "html" ? "html" : "text";
+  const answerFormat: "html" | "text" = body?.answerFormat === "html" ? "html" : "text";
   const rawAnswer = typeof body?.answer === "string" ? body.answer.trim() : "";
   const answer = answerFormat === "html" ? sanitizeHtml(rawAnswer, FAQ_HTML_OPTIONS).trim() : rawAnswer;
   if (!question || question.length > 300) throw new Error("Question is required and must be at most 300 characters.");
