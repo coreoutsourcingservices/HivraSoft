@@ -8,11 +8,10 @@ export const STATIC_SEO: Record<string, SeoInput> = {
   "description": "Discover comfortable and stylish innerwear for men and women at HivraSoft. Explore our collection of everyday essentials.",
 },
 
-  "/about": {
-    "index": false,
-    "path": "/about",
+  "/about-us": {
+    "path": "/about-us",
     "title": "About HivraSoft",
-    "description": "Meet HivraSoft and discover our focus on comfortable innerwear, everyday essentials and intimate comfort."
+    "description": "Meet Hivra Soft and discover the story, values and everyday comfort behind our innerwear for men and women."
   },
   "/contact": {
     "path": "/contact",

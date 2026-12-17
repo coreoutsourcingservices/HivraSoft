@@ -1,4 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
+import { shouldForceFreshContent } from "../services/cache-management.service";
 
 // Public GET endpoints used on the homepage are cached here.
 const HOME_API_PATHS = new Set([
@@ -39,10 +40,15 @@ export async function cacheHomeApi(req: Request, res: Response, next: NextFuncti
     return next();
   }
 
-  // No Redis credentials? Serve the existing API normally.
-  if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) {
+  let forceFresh = false;
+  try { forceFresh = await shouldForceFreshContent(); } catch { /* continue using regular origin policy during a DB read failure */ }
+  if (forceFresh) {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+    res.setHeader("CDN-Cache-Control", "no-store");
     return next();
   }
+  // No Redis credentials? Serve the existing API normally.
+  if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) return next();
 
   const key = `hivrasoft:home:v1:${req.path}`;
 
@@ -67,9 +73,17 @@ export async function cacheHomeApi(req: Request, res: Response, next: NextFuncti
   next();
 }
 
+export async function clearHomeApiCache() {
+  if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) return;
+  await redisCommand(["DEL", ...Array.from(HOME_API_PATHS, (path) => `hivrasoft:home:v1:${path}`)]);
+}
+
 /** Cache authenticated dashboard responses per admin and selected date range for two minutes. */
 export async function cacheAdminDashboard(req: Request, res: Response, next: NextFunction) {
   if (req.method !== "GET" || !["/dashboard", "/dashboard/analytics"].includes(req.path)) return next();
+  // Local development can point dashboard reads at the live read-only database.
+  // Never share cached dashboard payloads between local and production sessions.
+  if (process.env.NODE_ENV !== "production") return next();
 
   // Redis is optional: keep the dashboard available from MongoDB without credentials.
   if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) {

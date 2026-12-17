@@ -26,6 +26,8 @@ import userSettingsRoutes from "./routes/user-settings.routes";
 import homepageRoutes from "./routes/homepage.routes";
 import offerRoutes from "./routes/offer.routes";
 import leadFormRoutes from "./routes/lead-form.routes";
+import faqRoutes from "./routes/faq.routes";
+import contactRoutes from "./routes/contact.routes";
 import discountRoutes from "./routes/discount.routes";
 import { cacheHomeApi } from "./middleware/home-cache.middleware";
 
@@ -177,6 +179,8 @@ app.use("/api/orders", orderRoutes);
 app.use("/api/blogs", blogRoutes);
 app.use("/api/blog-categories", blogCategoryRoutes);
 app.use("/api/blog-tags", blogTagRoutes);
+app.use("/api/faqs", faqRoutes);
+app.use("/api/contact", contactRoutes);
 
 /* =========================================================
    NOTIFICATIONS & REVIEWS

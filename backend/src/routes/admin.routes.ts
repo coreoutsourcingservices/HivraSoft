@@ -1,4 +1,8 @@
 import { Router, type Request, type Response, type NextFunction } from "express";
+import { getCloudinarySettings, updateCloudinarySettings } from "../controllers/cloudinary-settings.controller";
+import { getCacheManagement, updateCacheManagement, purgeCacheNow } from "../controllers/cache-management.controller";
+import { getContactMessageAdmin, listContactMessagesAdmin } from "../controllers/contact-message.controller";
+import { getAdminAboutPageImages, saveAdminAboutPageImages } from "../controllers/about-page.controller";
 import { rateLimit } from "express-rate-limit";
 
 import {
@@ -52,6 +56,12 @@ import { lookupRazorpayOrderPayment } from "../services/razorpay.service";
 import { finalizeRazorpayWebhookPayment, markRazorpayPaymentFailed } from "../services/order.service";
 import { Types } from "mongoose";
 import { getAdminOrderReport, exportAdminOrderReport } from "../controllers/order-report.controller";
+import {
+  listAdminFaqs,
+  createAdminFaq,
+  updateAdminFaq,
+  deleteAdminFaq,
+} from "../controllers/faq.controller";
 
 import {
   listAdminBlogs,
@@ -157,11 +167,12 @@ const router = Router();
 router.post(
   "/login",
   rateLimit({
-    windowMs: 15 * 60 * 1000,
+    windowMs: 60 * 1000,
     limit: 10,
+    skipSuccessfulRequests: true,
     standardHeaders: true,
     legacyHeaders: false,
-    message: { message: "Too many login attempts. Try again in 15 minutes." },
+    message: { message: "Too many failed login attempts. Try again in 1 minute." },
   }),
   adminLogin
 );
@@ -239,10 +250,18 @@ router.get("/me", authenticateAdmin, (req: Request, res: Response) => {
 router.post("/change-password", authenticateAdmin, changeAdminPassword);
 router.get("/dashboard", authenticateAdmin, cacheAdminDashboard, getAdminDashboard);
 router.get("/dashboard/analytics", authenticateAdmin, cacheAdminDashboard, getAdminDashboardAnalytics);
+router.get("/faqs", authenticateAdmin, listAdminFaqs);
+router.post("/faqs", authenticateAdmin, createAdminFaq);
+router.put("/faqs/:id", authenticateAdmin, updateAdminFaq);
+router.delete("/faqs/:id", authenticateAdmin, deleteAdminFaq);
 router.get("/send-your-bra", authenticateAdmin, listSendYourBraAdmin);
 router.get("/send-your-bra/:id", authenticateAdmin, getSendYourBraAdmin);
 router.get("/reseller-registration", authenticateAdmin, listResellerRegistrationsAdmin);
 router.get("/reseller-registration/:id", authenticateAdmin, getResellerRegistrationAdmin);
+router.get("/contact-messages", authenticateAdmin, listContactMessagesAdmin);
+router.get("/contact-messages/:id", authenticateAdmin, getContactMessageAdmin);
+router.get("/about-page", authenticateAdmin, getAdminAboutPageImages);
+router.put("/about-page", authenticateAdmin, saveAdminAboutPageImages);
 
 // Admin-only verification: checks SMTP authorization, does not expose secrets or send test mail.
 router.get("/reminders/smtp-status", authenticateAdmin, async (_req, res) => {
@@ -388,6 +407,11 @@ router.get("/orders/:id/invoice", authenticateAdmin, downloadAdminOrderInvoice);
 router.get("/orders/:id", authenticateAdmin, getAdminOrderById);
 router.patch("/orders/:id/status", authenticateAdmin, updateAdminOrderStatus);
 router.get("/system-status", authenticateAdmin, getAdminSystemStatus);
+router.get("/cloudinary-settings", authenticateAdmin, getCloudinarySettings);
+router.put("/cloudinary-settings", authenticateAdmin, updateCloudinarySettings);
+router.get("/cache-management", authenticateAdmin, getCacheManagement);
+router.put("/cache-management", authenticateAdmin, updateCacheManagement);
+router.post("/cache-management/purge", authenticateAdmin, purgeCacheNow);
 router.get("/user-settings", authenticateAdmin, getAdminUserSettings);
 router.patch("/user-settings", authenticateAdmin, upload.single("profileImage"), updateAdminUserSettings);
 

@@ -1,14 +1,11 @@
 import { v2 as cloudinary } from "cloudinary";
+import { currentCloudinaryCredentials } from "../services/cloudinary-settings.service";
 
 const configureCloudinary = () => {
-  const cloudName =
-    process.env.CLOUDINARY_CLOUD_NAME;
-
-  const apiKey =
-    process.env.CLOUDINARY_API_KEY;
-
-  const apiSecret =
-    process.env.CLOUDINARY_API_SECRET;
+  const credentials = currentCloudinaryCredentials();
+  const cloudName = credentials.cloudName;
+  const apiKey = credentials.apiKey;
+  const apiSecret = credentials.apiSecret;
 
   if (
     !cloudName ||
@@ -16,7 +13,7 @@ const configureCloudinary = () => {
     !apiSecret
   ) {
     throw new Error(
-      "Cloudinary environment variables are missing."
+      "Cloudinary credentials are not configured in Admin integrations."
     );
   }
 

@@ -8,12 +8,12 @@ type SectionProps = {
 };
 
 const Section = ({ number, title, children }: SectionProps) => (
-  <section className="border-b border-slate-100 py-7 first:pt-0 last:border-b-0 last:pb-0">
-    <p className="text-xs font-black uppercase tracking-[0.22em] text-rose-500">
+  <section className="border-b border-rose-100/80 py-9 first:pt-0 last:border-b-0 last:pb-0 sm:py-10">
+    <p className="text-xs font-black uppercase tracking-[0.24em] text-rose-500">
       Section {number}
     </p>
-    <h2 className="mt-2 text-xl font-black text-slate-950">{title}</h2>
-    <div className="mt-3 space-y-3 text-sm leading-7 text-slate-600 sm:text-base">
+    <h2 className="mt-3 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">{title}</h2>
+    <div className="mt-4 space-y-5 text-base leading-8 text-slate-600 sm:text-lg">
       {children}
     </div>
   </section>
@@ -25,8 +25,9 @@ export default function TermsPage() {
       eyebrow="Legal"
       title="Terms & Conditions"
       description="Effective Date: 12 February 2026"
+      wide
     >
-      <div className="mb-8 rounded-3xl border border-rose-100 bg-rose-50/70 p-5 text-sm leading-7 text-slate-700 sm:p-6 sm:text-base">
+      <div className="mb-10 rounded-[32px] border border-rose-100 bg-rose-50/70 p-6 text-base leading-8 text-slate-700 sm:p-8 sm:text-lg">
         These Terms & Conditions govern your use of Hivrasoft.com, including our
         website, products and services. By browsing our platform, creating an
         account or completing a purchase, you acknowledge that you have read,

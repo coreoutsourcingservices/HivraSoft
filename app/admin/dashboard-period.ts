@@ -6,6 +6,16 @@ export type DashboardRange = { period: DashboardPeriod; from?: string; to?: stri
 const day = 86_400_000;
 const iso = (date: Date) => date.toISOString().slice(0, 10);
 const object = (value: unknown): Record<string, unknown> => value && typeof value === "object" ? value as Record<string, unknown> : {};
+const imageUrl = (value: unknown): string => {
+  if (typeof value === "string") return value.trim();
+  if (Array.isArray(value)) return value.map(imageUrl).find(Boolean) || "";
+  const image = object(value);
+  for (const key of ["url", "secure_url", "src", "imageUrl"]) {
+    const candidate = imageUrl(image[key]);
+    if (candidate) return candidate;
+  }
+  return "";
+};
 
 export function dashboardPeriodData(orders: Record<string, unknown>[], range: DashboardRange, now = new Date()): Pick<AdminDashboardData, "orderStatus" | "salesOverview" | "recentOrders"> {
   const end = new Date(`${range.to || iso(now)}T23:59:59.999Z`);
@@ -54,7 +64,10 @@ export function dashboardPeriodData(orders: Record<string, unknown>[], range: Da
   const recentOrders = filtered.slice(0, 8).map((order) => {
     const items = Array.isArray(order.items) ? order.items : [];
     const item = object(items[0]); const user = object(order.user); const customer = object(order.customer);
-    return { id: String(order._id), orderNumber: String(order.orderNumber || ""), customer: String(user.name || customer.name || customer.fullName || "Customer"), amount: Number(order.total || 0), status: String(order.status || "pending"), date: String(order.createdAt), imageUrl: String(item.image || item.imageUrl || item.productImage || item.photo || ""), itemCount: items.length };
+    const product = object(item.product);
+    const imageCandidates = [item.image, item.imageUrl, item.productImage, item.photo, object(item.selectedColor).images, object(item.color).images, product.mainImages, product.images];
+    const resolvedImage = imageCandidates.map(imageUrl).find(Boolean) || "";
+    return { id: String(order._id), orderNumber: String(order.orderNumber || ""), customer: String(user.name || customer.name || customer.fullName || "Customer"), amount: Number(order.total || 0), status: String(order.status || "pending"), date: String(order.createdAt), imageUrl: resolvedImage, itemCount: items.length };
   });
   return { orderStatus, salesOverview: [...buckets.values()], recentOrders };
 }

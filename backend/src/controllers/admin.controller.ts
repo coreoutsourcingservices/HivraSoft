@@ -26,6 +26,8 @@ import { buildInvoicePdf, buildInvoicesPdf } from "../services/invoice.service";
 import { createOrderStatusNotification, isAdminTransitionAllowed, restoreOrderInventoryIfNeeded } from "../services/order.service";
 import { deleteCloudinaryImage, uploadImageBuffer } from "../services/cloudinary.service";
 import { sendOtpEmail } from "../services/mail.service";
+import { getDashboardDataModels } from "../services/dashboard-data-source.service";
+import { currentCloudinaryCredentials } from "../services/cloudinary-settings.service";
 
 const dummyHash = hashPassword("invalid-admin-login");
 
@@ -39,6 +41,39 @@ const ADMIN_RESET_OTP_MINUTES = Math.max(
 );
 
 const ADMIN_RESET_MAX_ATTEMPTS = 5;
+
+function dashboardImageUrl(value: unknown): string {
+  if (typeof value === "string") return value.trim();
+  if (Array.isArray(value)) {
+    for (const entry of value) {
+      const url = dashboardImageUrl(entry);
+      if (url) return url;
+    }
+    return "";
+  }
+  if (!value || typeof value !== "object") return "";
+  const image = value as Record<string, unknown>;
+  for (const key of ["url", "secure_url", "src", "imageUrl"]) {
+    const url = dashboardImageUrl(image[key]);
+    if (url) return url;
+  }
+  return "";
+}
+
+function getDashboardOrderImage(item: Record<string, any>): string {
+  const product = item.product && typeof item.product === "object" ? item.product : {};
+  const candidates = [
+    item.image, item.imageUrl, item.productImage, item.photo,
+    item.selectedColor?.images, item.color?.images,
+    product.mainImages, product.images,
+    product.colors?.flatMap((color: any) => color?.images || []),
+  ];
+  for (const candidate of candidates) {
+    const url = dashboardImageUrl(candidate);
+    if (url) return url;
+  }
+  return "";
+}
 
 function adminResetOtpHash(email: string, otp: string) {
   const secret = process.env.OTP_HASH_SECRET || process.env.JWT_SECRET;
@@ -360,6 +395,8 @@ async function safeCollectionCount(name: string) {
  */
 export async function getAdminDashboard(_req: Request, res: Response) {
   try {
+    const dashboardModels = getDashboardDataModels();
+    const { Product: DashboardProduct, Category: DashboardCategory, Banner: DashboardBanner, User: DashboardUser, Order: DashboardOrder } = dashboardModels;
     const now = new Date();
     const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
     const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1);
@@ -386,28 +423,28 @@ export async function getAdminDashboard(_req: Request, res: Response) {
       recentOrdersRaw,
       productRows,
     ] = await Promise.all([
-      Product.countDocuments({}),
-      Category.countDocuments({}),
-      Banner.countDocuments({}),
-      User.countDocuments({ role: "customer" }),
-      Order.countDocuments({}),
-      Order.aggregate([{ $match: revenueMatch }, { $group: { _id: null, revenue: { $sum: "$total" } } }]),
-      Product.countDocuments({ createdAt: { $gte: currentMonthStart, $lt: nextMonthStart } }),
-      Product.countDocuments({ createdAt: { $gte: previousMonthStart, $lt: currentMonthStart } }),
-      Order.countDocuments({ createdAt: { $gte: currentMonthStart, $lt: nextMonthStart } }),
-      Order.countDocuments({ createdAt: { $gte: previousMonthStart, $lt: currentMonthStart } }),
-      User.countDocuments({ role: "customer", createdAt: { $gte: currentMonthStart, $lt: nextMonthStart } }),
-      User.countDocuments({ role: "customer", createdAt: { $gte: previousMonthStart, $lt: currentMonthStart } }),
-      Order.aggregate([
+      DashboardProduct.countDocuments({}),
+      DashboardCategory.countDocuments({}),
+      DashboardBanner.countDocuments({}),
+      DashboardUser.countDocuments({ role: "customer" }),
+      DashboardOrder.countDocuments({}),
+      DashboardOrder.aggregate([{ $match: revenueMatch }, { $group: { _id: null, revenue: { $sum: "$total" } } }]),
+      DashboardProduct.countDocuments({ createdAt: { $gte: currentMonthStart, $lt: nextMonthStart } }),
+      DashboardProduct.countDocuments({ createdAt: { $gte: previousMonthStart, $lt: currentMonthStart } }),
+      DashboardOrder.countDocuments({ createdAt: { $gte: currentMonthStart, $lt: nextMonthStart } }),
+      DashboardOrder.countDocuments({ createdAt: { $gte: previousMonthStart, $lt: currentMonthStart } }),
+      DashboardUser.countDocuments({ role: "customer", createdAt: { $gte: currentMonthStart, $lt: nextMonthStart } }),
+      DashboardUser.countDocuments({ role: "customer", createdAt: { $gte: previousMonthStart, $lt: currentMonthStart } }),
+      DashboardOrder.aggregate([
         { $match: { ...revenueMatch, createdAt: { $gte: currentMonthStart, $lt: nextMonthStart } } },
         { $group: { _id: null, revenue: { $sum: "$total" } } },
       ]),
-      Order.aggregate([
+      DashboardOrder.aggregate([
         { $match: { ...revenueMatch, createdAt: { $gte: previousMonthStart, $lt: currentMonthStart } } },
         { $group: { _id: null, revenue: { $sum: "$total" } } },
       ]),
-      Order.find({}).sort({ createdAt: -1 }).limit(4).populate("user", "name email").lean(),
-      Product.find({ isActive: { $ne: false } }).select("colors isColor isActive createdAt").lean(),
+      DashboardOrder.find({}).sort({ createdAt: -1 }).limit(4).populate("user", "name email").lean(),
+      DashboardProduct.find({ isActive: { $ne: false } }).select("colors isColor isActive createdAt").lean(),
     ]);
 
     const growth = (current: number, previous: number) => {
@@ -423,7 +460,7 @@ export async function getAdminDashboard(_req: Request, res: Response) {
     sevenDaysAgo.setHours(0, 0, 0, 0);
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
 
-    const dailyRevenueRows = await Order.aggregate([
+    const dailyRevenueRows = await DashboardOrder.aggregate([
       { $match: { ...revenueMatch, createdAt: { $gte: sevenDaysAgo } } },
       {
         $group: {
@@ -458,7 +495,7 @@ export async function getAdminDashboard(_req: Request, res: Response) {
       };
     });
 
-    const rawStatuses = await Order.aggregate([
+    const rawStatuses = await DashboardOrder.aggregate([
       // Match the normal Orders list; payment-issue orders have their own page.
       { $match: { $nor: [adminPaymentIssueFilter()] } },
       { $group: { _id: { $toLower: "$status" }, count: { $sum: 1 } } },
@@ -483,7 +520,7 @@ export async function getAdminDashboard(_req: Request, res: Response) {
         amount: Number(order.total || 0),
         status: String(order.status || "pending"),
         date: order.createdAt,
-        imageUrl: String(firstItem.image || firstItem.imageUrl || firstItem.productImage || firstItem.photo || ""),
+        imageUrl: getDashboardOrderImage(firstItem),
         itemCount: items.length,
       };
     });
@@ -516,6 +553,7 @@ export async function getAdminDashboard(_req: Request, res: Response) {
 
     return res.status(200).json({
       success: true,
+      dataSource: dashboardModels.source,
       generatedAt: now.toISOString(),
       stats: {
         products,
@@ -558,6 +596,7 @@ const DASHBOARD_CANCELLED_STATUSES = ["cancelled", "canceled", "returned", "refu
 /** GET /api/admin/dashboard/analytics - range-based analytics without downloading paginated orders. */
 export async function getAdminDashboardAnalytics(req: Request, res: Response) {
   try {
+    const { Order: DashboardOrder } = getDashboardDataModels();
     const now = new Date();
     const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
     const toDate = (value: string) => {
@@ -588,7 +627,7 @@ export async function getAdminDashboardAnalytics(req: Request, res: Response) {
       }
       if (requestedPeriod === "7_days") start.setUTCDate(start.getUTCDate() - 6);
       else if (requestedPeriod === "all") {
-        const earliest = await Order.findOne({ $nor: [adminPaymentIssueFilter()] } as any)
+        const earliest = await DashboardOrder.findOne({ $nor: [adminPaymentIssueFilter()] } as any)
           .sort({ createdAt: 1 }).select("createdAt").lean();
         if (earliest?.createdAt) start = new Date(earliest.createdAt);
       } else {
@@ -603,7 +642,7 @@ export async function getAdminDashboardAnalytics(req: Request, res: Response) {
 
     const orderMatch = { createdAt: { $gte: start, $lte: end }, $nor: [adminPaymentIssueFilter()] };
     const [dailyRows, statusRows, recentOrdersRaw] = await Promise.all([
-      Order.aggregate([
+      DashboardOrder.aggregate([
         { $match: orderMatch },
         {
           $group: {
@@ -622,11 +661,11 @@ export async function getAdminDashboardAnalytics(req: Request, res: Response) {
         },
         { $sort: { _id: 1 } },
       ]),
-      Order.aggregate([
+      DashboardOrder.aggregate([
         { $match: orderMatch },
         { $group: { _id: { $toLower: { $ifNull: ["$status", "pending"] } }, count: { $sum: 1 } } },
       ]),
-      Order.find(orderMatch as any).sort({ createdAt: -1 }).limit(8).populate("user", "name email").lean(),
+      DashboardOrder.find(orderMatch as any).sort({ createdAt: -1 }).limit(8).populate("user", "name email").lean(),
     ]);
 
     const spanDays = (end.getTime() - start.getTime()) / 86_400_000;
@@ -681,13 +720,14 @@ export async function getAdminDashboardAnalytics(req: Request, res: Response) {
         amount: Number(order.total || 0),
         status: String(order.status || "pending"),
         date: order.createdAt,
-        imageUrl: String(firstItem.image || firstItem.imageUrl || firstItem.productImage || firstItem.photo || ""),
+        imageUrl: getDashboardOrderImage(firstItem),
         itemCount: items.length,
       };
     });
 
     return res.status(200).json({
       success: true,
+      dataSource: getDashboardDataModels().source,
       generatedAt: now.toISOString(),
       period: requestedPeriod,
       from: start.toISOString().slice(0, 10),
@@ -1939,12 +1979,7 @@ export async function getAdminSystemStatus(_req: Request, res: Response) {
       services: {
         backend: "connected",
         mongodb: "connected",
-        cloudinary:
-          process.env.CLOUDINARY_CLOUD_NAME &&
-          process.env.CLOUDINARY_API_KEY &&
-          process.env.CLOUDINARY_API_SECRET
-            ? "configured"
-            : "not_configured",
+        cloudinary: currentCloudinaryCredentials().cloudName ? "configured" : "not_configured",
       },
       collections: { orders, coupons, pages },
       environment: process.env.NODE_ENV || "development",

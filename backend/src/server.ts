@@ -3,6 +3,9 @@ import { createServer } from "node:http";
 
 import app from "./app";
 import connectDatabase from "./config/database";
+import { initializeCloudinarySettings } from "./services/cloudinary-settings.service";
+import { initializeLiveDashboardDataSource } from "./services/dashboard-data-source.service";
+import { initializeFaqs } from "./services/faq.service";
 import { startReminderScheduler } from "./services/reminder.service";
 import { startTrashCleanupScheduler } from "./services/admin-trash.service";
 import { startNotificationScheduleWorker } from "./services/notification-schedule.service";
@@ -30,6 +33,9 @@ const startServer = async () => {
     console.log("🚀 Backend starting...");
 
     await connectDatabase();
+    await initializeLiveDashboardDataSource();
+    await initializeFaqs();
+    await initializeCloudinarySettings();
 
     const removedLegacySlugIndex = await removeLegacyProductSlugIndex();
     if (removedLegacySlugIndex) {

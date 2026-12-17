@@ -8,14 +8,14 @@ type SectionProps = {
 };
 
 const Section = ({ number, title, children }: SectionProps) => (
-  <section className="border-b border-slate-100 py-7 first:pt-0 last:border-b-0 last:pb-0">
-    <div className="flex gap-4">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-50 text-sm font-black text-rose-600">
+  <section className="border-b border-rose-100/80 py-9 first:pt-0 last:border-b-0 last:pb-0 sm:py-10">
+    <div className="flex gap-4 sm:gap-6">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-50 text-base font-black text-rose-600 sm:h-12 sm:w-12">
         {number}
       </div>
       <div className="min-w-0">
-        <h2 className="text-xl font-black text-slate-950">{title}</h2>
-        <div className="mt-3 space-y-4 text-sm leading-7 text-slate-600 sm:text-base">
+        <h2 className="text-xl font-black tracking-tight text-slate-950 sm:text-2xl">{title}</h2>
+        <div className="mt-4 space-y-5 text-base leading-8 text-slate-600 sm:text-lg">
           {children}
         </div>
       </div>
@@ -29,6 +29,7 @@ export default function ReturnsPage() {
       eyebrow="Returns, Refunds & Cancellations"
       title="Return & Refund Policy"
       description="Our policy is designed around strict hygiene and quality standards for intimate apparel."
+      wide
     >
       <Section number="1" title="No Return & No Exchange Policy">
         <p>
@@ -43,13 +44,13 @@ export default function ReturnsPage() {
             "Shapewear & Lingerie Sets",
             "Any other intimate apparel",
           ].map((item) => (
-            <li key={item} className="rounded-2xl bg-rose-50/70 px-4 py-3 font-semibold text-slate-700">
+            <li key={item} className="rounded-2xl bg-rose-50/70 px-5 py-4 font-bold text-slate-700 sm:text-lg">
               ✓ {item}
             </li>
           ))}
         </ul>
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
-          <strong>Why this policy?</strong> To ensure every customer receives
+          <strong className="font-black">Why this policy?</strong> To ensure every customer receives
           100% fresh, unopened and hygienic merchandise. We never resell items
           that have been handled or delivered to another customer.
         </div>
@@ -73,7 +74,7 @@ export default function ReturnsPage() {
           <li>Your Order ID and quantity of affected items.</li>
         </ul>
         <p className="rounded-2xl bg-slate-50 p-4">
-          Claims made after 48 hours of delivery will not be entertained as per
+          Claims made after 48 hours of delivery will not be accepted under
           our internal security and logistics protocols.
         </p>
       </Section>

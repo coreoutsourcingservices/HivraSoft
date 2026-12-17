@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { getPublicAboutPageImages } from "../controllers/about-page.controller";
 import { authenticate } from "../middleware/auth.middleware";
 import { requireAdmin } from "../middleware/admin.middleware";
 import {
@@ -29,6 +30,7 @@ import {
 const router = Router();
 
 /* Public storefront APIs */
+router.get("/about-page", getPublicAboutPageImages);
 router.get("/on-trend-picks", getPublicOnTrendPicks);
 router.get("/always-in-it", getPublicAlwaysInIt);
 router.get("/prime-selection", getPublicPrimeSelection);

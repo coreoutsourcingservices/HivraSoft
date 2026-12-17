@@ -456,28 +456,28 @@ export default async function Footer() {
                 href="https://www.instagram.com/hivrasoft/"
                 label="Instagram"
               >
-                IG
+                <Image src="/images/social/instagram.png" alt="" width={20} height={20} className="h-5 w-5 object-contain" />
               </SocialLink>
 
               <SocialLink
                 href="https://www.facebook.com/hivrasoft/"
                 label="Facebook"
               >
-                f
+                <Image src="/images/social/facebook.png" alt="" width={20} height={20} className="h-5 w-5 object-contain" />
               </SocialLink>
 
               <SocialLink
                 href="https://www.youtube.com/@HivraSoft"
                 label="YouTube"
               >
-                ▶
+                <Image src="/images/social/youtube.png" alt="" width={20} height={20} className="h-5 w-5 object-contain" />
               </SocialLink>
 
               <SocialLink
                 href="https://in.pinterest.com/HivraSoft/"
                 label="Pinterest"
               >
-                P
+                <Image src="/images/social/pinterest.png" alt="" width={20} height={20} className="h-5 w-5 object-contain" />
               </SocialLink>
             </div>
           </div>
@@ -506,6 +506,16 @@ export default async function Footer() {
 
                 href:
                   "/blog",
+              },
+              {
+                id:
+                  "footer-about",
+
+                name:
+                  "About Us",
+
+                href:
+                  "/about-us",
               },
             ]}
           />
@@ -805,6 +815,12 @@ export default async function Footer() {
               href="/privacy-policy"
             >
               Privacy Policy
+            </BottomLink>
+
+            <BottomLink
+              href="/about-us"
+            >
+              About Us
             </BottomLink>
 
             <BottomLink

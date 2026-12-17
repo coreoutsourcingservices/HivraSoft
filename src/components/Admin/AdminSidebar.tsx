@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import {
   Bell,
+  Mail,
   CreditCard,
   ChevronDown,
   LayoutDashboard,
@@ -21,7 +22,7 @@ import {
   House,
   Trash2,
   Images,
-  FolderTree, Image as ImageIcon, ClipboardList, Settings2, List, FilePlus2, Gift, Layers3, Sparkles, Newspaper, CalendarClock, Shirt, CircleDot,
+  FolderTree, Image as ImageIcon, ClipboardList, Settings2, List, FilePlus2, Gift, Layers3, Sparkles, Newspaper, CalendarClock, Shirt, CircleDot, Cloud, HelpCircle, Gauge,
 } from "lucide-react";
 
 export default function AdminSidebar() {
@@ -148,6 +149,9 @@ export default function AdminSidebar() {
             <SubMenuLink href="/admin/homepage/prime-selection" active={pathname === "/admin/homepage/prime-selection"} icon={<Star size={13} />}>
               Prime Selection
             </SubMenuLink>
+            <SubMenuLink href="/admin/homepage/about-us" active={pathname === "/admin/homepage/about-us"} icon={<ImageIcon size={13} />}>
+              About Us Photos
+            </SubMenuLink>
           </DropdownMenu>
 
 
@@ -168,6 +172,14 @@ export default function AdminSidebar() {
             Send Your Bra
           </MenuLink>
 
+          <MenuLink href="/admin/contact-messages" active={pathname.startsWith("/admin/contact-messages")} icon={<Mail size={17} />}>
+            Contact Messages
+          </MenuLink>
+
+          <MenuLink href="/admin/contact-messages" active={pathname.startsWith("/admin/contact-messages")} icon={<Mail size={17} />}>
+            Contact Messages
+          </MenuLink>
+
           <MenuLink href="/admin/reseller-registration" active={pathname.startsWith("/admin/reseller-registration")} icon={<UsersRound size={17} />}>
             Reseller Registrations
           </MenuLink>
@@ -182,6 +194,10 @@ export default function AdminSidebar() {
             <SubMenuLink href="/admin/blog" active={pathname === "/admin/blog"} icon={<Newspaper size={13} />}>All Blogs</SubMenuLink>
             <SubMenuLink href="/admin/blog/add" active={pathname === "/admin/blog/add"} plus icon={<FilePlus2 size={13} />}>Add New Blog</SubMenuLink>
           </DropdownMenu>
+
+          <MenuLink href="/admin/faqs" active={pathname.startsWith("/admin/faqs")} icon={<HelpCircle size={17} />}>
+            FAQs
+          </MenuLink>
 
           <DropdownMenu
             label="Users"
@@ -269,6 +285,12 @@ export default function AdminSidebar() {
 
           <MenuLink href="/admin/settings" active={pathname.startsWith("/admin/settings")} icon={<Settings2 size={17} />}>
             Settings
+          </MenuLink>
+          <MenuLink href="/admin/cloudinary-settings" active={pathname === "/admin/cloudinary-settings"} icon={<Cloud size={17} />}>
+            Cloudinary Settings
+          </MenuLink>
+          <MenuLink href="/admin/cache-management" active={pathname === "/admin/cache-management"} icon={<Gauge size={17} />}>
+            CDN &amp; Cache Management
           </MenuLink>
         </nav>
       </div>
