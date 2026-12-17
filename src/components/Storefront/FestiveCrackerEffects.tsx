@@ -91,22 +91,7 @@ export default function FestiveCrackerEffects() {
      HIDDEN ROUTES
   ======================================================= */
 
-  const hiddenRoute =
-    pathname === "/" ||
-    pathname === "/admin" ||
-    pathname.startsWith("/admin/") ||
-    pathname === "/account" ||
-    pathname.startsWith("/account/") ||
-    pathname === "/cart" ||
-    pathname.startsWith("/cart/") ||
-    pathname === "/wishlist" ||
-    pathname.startsWith("/wishlist/") ||
-    pathname === "/checkout" ||
-    pathname.startsWith("/checkout/") ||
-    pathname === "/payment" ||
-    pathname.startsWith("/payment/") ||
-    pathname === "/thanks" ||
-    pathname.startsWith("/thanks/");
+  const hiddenRoute = true;
 
   /* =======================================================
      EFFECTS

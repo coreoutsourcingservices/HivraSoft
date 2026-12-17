@@ -30,8 +30,6 @@ import UnreadNotificationCard from "@/src/components/Storefront/UnreadNotificati
    Do not change these components.
 ========================================================= */
 
-import FestiveCrackerEffects from "@/src/components/Storefront/FestiveCrackerEffects";
-
 import ScrollToTopOnRefresh from "@/src/components/Storefront/ScrollToTopOnRefresh";
 
 import MonthlyPromotionReminder from "@/src/components/Storefront/MonthlyPromotionReminder";
@@ -93,14 +91,6 @@ export default function RootLayout({
         =============================================== */}
 
         <ScrollToTopOnRefresh />
-
-        {/* ===============================================
-            FESTIVE EFFECTS
-
-            Original main branch effects preserved.
-        =============================================== */}
-
-        <FestiveCrackerEffects />
 
         {/* ===============================================
             HOME PAGE LOADER
