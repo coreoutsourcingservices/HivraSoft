@@ -92,3 +92,69 @@
 .page .steps p{max-width:54ch}
 .page .comfort-layer img{will-change:auto}
 @media(prefers-reduced-motion:reduce){.page .comfort-layer img{will-change:auto}}
+
+/* Mobile adaptation: retain the desktop palette and section order while stacking paired content cleanly. */
+@media(max-width:767px){
+  .page .wrap{width:calc(100% - 32px);max-width:100%}
+  .page .section{padding-block:52px}
+  .page .hero{min-height:0;padding-top:76px}
+  .page .hero>.wrap{grid-template-columns:minmax(0,1fr);gap:24px;padding-bottom:48px}
+  .page .heroCopy h1{font-size:clamp(3rem,12vw,4.6rem)}
+  .page .heroCopy .lede{font-size:1rem;line-height:1.6}
+  .page .heroArt{width:min(100%,560px);height:auto;min-height:0;aspect-ratio:5/6;margin-inline:auto}
+  .page .marquee{font-size:1rem}
+  .page .storyGrid,.page .philosophyFoot,.page .comfortGrid,.page .designGrid,.page .essentialsGrid,.page .trustGrid{grid-template-columns:minmax(0,1fr);gap:22px}
+  .page .storyArt{width:100%;min-height:0;aspect-ratio:4/3}
+  .page .storyStamp{font-size:clamp(2.4rem,12vw,3.8rem)}
+  .page .storyStamp small{font-size:.46rem}
+  .page .storyCopy h2{font-size:clamp(2.2rem,9vw,3.4rem)}
+  .page .storyCopy>p:not(.eyebrow){font-size:.95rem;line-height:1.6}
+  .page .philosophyFoot{margin-top:26px}
+  .page .philosophyArt{width:100%;height:auto;aspect-ratio:16/9}
+  .page .philosophyFoot>div:last-child{max-width:none}
+  .page .displayLine{font-size:clamp(2.6rem,10vw,4rem)!important;line-height:.95!important;white-space:normal}
+  .page .comfortArt{position:relative;top:auto;width:100%;max-width:540px;min-height:0;height:auto;aspect-ratio:1/1;margin-inline:auto}
+  .page .steps article{min-height:0;padding:18px 0;opacity:1}
+  .page .steps h3{font-size:1.35rem}
+  .page .steps p{font-size:.9rem;line-height:1.5}
+  .page .qualityHead{grid-template-columns:minmax(0,1fr);gap:14px;margin-bottom:24px}
+  .page .qualityGrid{grid-template-columns:minmax(0,1fr);gap:22px}
+  .page .qualityFeature,.page .qualitySecond,.page .qualityThird{grid-column:1;grid-row:auto}
+  .page .qualityFeature .qualityPhoto,.page .qualitySecond .qualityPhoto,.page .qualityThird .qualityPhoto{width:100%}
+  .page .qualityFeature .qualityPhoto{aspect-ratio:3/4}
+  .page .qualitySecond .qualityPhoto{aspect-ratio:1/1}
+  .page .qualityThird .qualityPhoto{aspect-ratio:3/5}
+  .page .qualityGrid h3,.page .qualityGrid article:first-child h3{font-size:1.35rem;margin:12px 0 4px}
+  .page .qualityGrid p{font-size:.88rem;line-height:1.5}
+  .page .collectionGrid{grid-template-columns:minmax(0,1fr);gap:14px}
+  .page .collectionCard{width:100%;min-height:0;height:auto;aspect-ratio:4/5.2;padding:20px}
+  .page .collectionCard:nth-child(2){margin-top:0}
+  .page .collectionText strong{font-size:2.4rem}
+  .page .collectionText small{font-size:.78rem}
+  .page .vision{width:100%;min-height:400px}
+  .page .vision>.wrap{padding-block:54px}
+  .page .vision h2{font-size:clamp(2.5rem,10vw,4rem)}
+  .page .designArt{width:100%;min-height:0;height:auto;aspect-ratio:3/2}
+  .page .inclusiveArt{width:100%;height:260px;min-height:0}
+  .page .essentialsArt,.page .trustArt{width:100%;min-height:0;height:auto;aspect-ratio:4/3}
+  .page .pillars{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .page .pillars p{font-size:.75rem}
+  .page .familyStrip{width:100%;height:220px;min-height:0}
+  .page .familyStrip span{font-size:clamp(2rem,8vw,3.5rem);text-align:center}
+  .page .comparisonGrid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:430px){
+  .page .wrap{width:calc(100% - 28px)}
+  .page .section{padding-block:42px}
+  .page .hero{padding-top:64px}
+  .page .heroCopy h1{font-size:clamp(2.65rem,12vw,3.3rem)}
+  .page .eyebrow{font-size:.58rem;letter-spacing:.16em}
+  .page .heroActions{gap:14px}
+  .page .heroActions .button{min-height:44px;padding-inline:17px}
+  .page .storyArt{aspect-ratio:1/1}
+  .page .storyStamp{font-size:clamp(2.2rem,12vw,3rem)}
+  .page .storyCopy h2{font-size:clamp(2rem,9vw,2.7rem)}
+  .page .pillars{grid-template-columns:minmax(0,1fr);gap:10px}
+  .page .inclusiveArt{height:220px}
+  .page .familyStrip{height:190px}
+}
