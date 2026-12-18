@@ -10,6 +10,7 @@ import { getAboutImageDeliveryUrl } from "@/src/lib/about-image-delivery";
 type SlotKey = "hero" | "story" | "philosophy" | "comfort1" | "comfort2" | "comfort3" | "quality1" | "quality2" | "quality3" | "women" | "men" | "vision" | "design" | "inclusive" | "essentials" | "trust" | "family";
 type AboutImage = HomepageImage & { x: number; y: number; zoom: number };
 type ImageMap = Partial<Record<SlotKey, AboutImage | null>>;
+type FrameSpec = { ratio: string; label: string; width: number; height?: number; minHeight?: number; radius?: string; crop: "cover" | "contain" };
 
 const slots: { key: SlotKey; title: string; description: string }[] = [
   { key: "hero", title: "Hero banner", description: "Main image beside the About page headline." },
@@ -32,27 +33,26 @@ const slots: { key: SlotKey; title: string; description: string }[] = [
 ];
 
 // Ratios follow the image containers in app/about-us/about.module.css.
-const frameSpecs: Record<SlotKey, { ratio: string; label: string; width: number; height?: number; radius?: string }> = {
-  hero: { ratio: "5 / 6", label: "Storefront hero · 560px column, 5:6 portrait frame.", width: 560, radius: "rounded-t-[50%] rounded-b-none" },
-  story: { ratio: "1 / 1", label: "Storefront story · 580px column, 440px minimum height.", width: 580, height: 440 },
-  philosophy: { ratio: "16 / 9", label: "Storefront philosophy · 530px column, 270px height.", width: 530, height: 270 },
-  comfort1: { ratio: "1 / 1", label: "Storefront comfort · 540px square image.", width: 540 },
-  comfort2: { ratio: "1 / 1", label: "Storefront comfort · 540px square image.", width: 540 },
-  comfort3: { ratio: "1 / 1", label: "Storefront comfort · 540px square image.", width: 540 },
-  quality1: { ratio: "3 / 4", label: "Storefront fabric · 493px wide, 3:4 desktop crop.", width: 493 },
-  quality2: { ratio: "1 / 1", label: "Storefront finishing · 395px square desktop crop.", width: 395 },
-  quality3: { ratio: "3 / 5", label: "Storefront care · 296px wide, 3:5 desktop crop.", width: 296 },
-  women: { ratio: "4 / 5.2", label: "Storefront women card · 611px wide, portrait crop.", width: 611 },
-  men: { ratio: "4 / 5.2", label: "Storefront men card · 611px wide, portrait crop.", width: 611 },
-  vision: { ratio: "16 / 9", label: "Storefront vision · full 1240px section width, at least 400px high.", width: 1240, height: 400 },
-  design: { ratio: "16 / 9", label: "Storefront design · 600px column, at least 400px high.", width: 600, height: 400 },
-  inclusive: { ratio: "5 / 1", label: "Storefront inclusive · full 1240px section width, 300px high.", width: 1240, height: 300 },
-  essentials: { ratio: "4 / 3", label: "Storefront essentials · 540px column, at least 380px high.", width: 540, height: 380 },
-  trust: { ratio: "4 / 3", label: "Storefront trust · 540px column, at least 350px high.", width: 540, height: 350 },
-  family: { ratio: "16 / 9", label: "Storefront family · full 1240px section width, 270px high.", width: 1240, height: 270 },
+const frameSpecs: Record<SlotKey, FrameSpec> = {
+  hero: { ratio: "5 / 6", label: "Storefront hero: 560px column, 5:6 portrait frame.", width: 560, radius: "rounded-t-[50%] rounded-b-none", crop: "cover" },
+  story: { ratio: "auto", label: "Storefront story: 580px column, 440px minimum height.", width: 580, minHeight: 440, crop: "cover" },
+  philosophy: { ratio: "auto", label: "Storefront philosophy: 530px column, 270px height.", width: 530, height: 270, crop: "cover" },
+  comfort1: { ratio: "1 / 1", label: "Storefront comfort: 540px square image.", width: 540, crop: "cover" },
+  comfort2: { ratio: "1 / 1", label: "Storefront comfort: 540px square image.", width: 540, crop: "cover" },
+  comfort3: { ratio: "1 / 1", label: "Storefront comfort: 540px square image.", width: 540, crop: "cover" },
+  quality1: { ratio: "3 / 4", label: "Storefront fabric: 493px wide, 3:4 desktop crop.", width: 493, crop: "cover" },
+  quality2: { ratio: "1 / 1", label: "Storefront finishing: 395px square desktop crop.", width: 395, crop: "cover" },
+  quality3: { ratio: "3 / 5", label: "Storefront care: 296px wide, 3:5 desktop crop.", width: 296, crop: "cover" },
+  women: { ratio: "4 / 5.2", label: "Storefront women card: 611px wide, portrait crop.", width: 611, crop: "cover" },
+  men: { ratio: "4 / 5.2", label: "Storefront men card: 611px wide, portrait crop.", width: 611, crop: "cover" },
+  vision: { ratio: "auto", label: "Storefront vision: full 1240px section width, at least 400px high.", width: 1240, minHeight: 400, crop: "cover" },
+  design: { ratio: "auto", label: "Storefront design: 600px column, at least 400px high.", width: 600, minHeight: 400, crop: "cover" },
+  inclusive: { ratio: "auto", label: "Storefront inclusive: full 1240px section width, 300px high.", width: 1240, height: 300, crop: "cover" },
+  essentials: { ratio: "auto", label: "Storefront essentials: 540px column, at least 380px high.", width: 540, minHeight: 380, crop: "cover" },
+  trust: { ratio: "auto", label: "Storefront trust: 540px column, at least 350px high.", width: 540, minHeight: 350, crop: "cover" },
+  family: { ratio: "auto", label: "Storefront family: full 1240px section width, 270px high.", width: 1240, height: 270, crop: "cover" },
 };
-
-function AboutCropFrame({ url, title, ratio, x = 50, y = 50, zoom = 100, width = 460, height, radius = "rounded-xl", interactive = false, onChange = () => undefined }: { url?: string; title: string; ratio: string; x?: number; y?: number; zoom?: number; width?: number; height?: number; radius?: string; interactive?: boolean; onChange?: (patch: Partial<AboutImage>) => void }) {
+function AboutCropFrame({ url, title, ratio, x = 50, y = 50, zoom = 100, width = 460, height, minHeight, crop = "cover", radius = "rounded-xl", interactive = false, onChange = () => undefined }: { url?: string; title: string; ratio: string; x?: number; y?: number; zoom?: number; width?: number; height?: number; minHeight?: number; crop?: "cover" | "contain"; radius?: string; interactive?: boolean; onChange?: (patch: Partial<AboutImage>) => void }) {
   const frameRef = useRef<HTMLDivElement>(null);
   const gesture = useRef<{ mode: "move" | "zoom"; pointerId: number; startX: number; startY: number; cropX: number; cropY: number; zoom: number; width: number; height: number } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -71,8 +71,8 @@ function AboutCropFrame({ url, title, ratio, x = 50, y = 50, zoom = 100, width =
   }
   function endCrop(event: React.PointerEvent<HTMLDivElement>) { if (gesture.current?.pointerId === event.pointerId) gesture.current = null; }
   const imageUrl = getAboutImageDeliveryUrl(url || "") || url;
-  return <div ref={frameRef} onPointerDown={(event) => beginCrop(event, "move")} onPointerMove={moveCrop} onPointerUp={endCrop} onPointerCancel={endCrop} className={`group relative mx-auto w-full touch-none select-none overflow-hidden border border-[#211A18]/10 bg-[#f9f0ee] ${interactive && url ? "cursor-grab active:cursor-grabbing" : ""} ${radius}`} style={{ ...(height ? { height: `${height}px`,  } : { aspectRatio: ratio }), maxWidth: width }}>
-    {imageUrl && !failed && <Image src={imageUrl} alt={`${title} ${interactive ? "crop editor" : "storefront preview"}`} fill unoptimized sizes={`(max-width: 768px) 100vw, ${width}px`} draggable={false} className="pointer-events-none object-contain" style={{ objectPosition: `${x}% ${y}%`, transform: `scale(${zoom / 100})` }} onError={() => setFailed(true)} />}
+  return <div ref={frameRef} onPointerDown={(event) => beginCrop(event, "move")} onPointerMove={moveCrop} onPointerUp={endCrop} onPointerCancel={endCrop} className={`group relative mx-auto w-full touch-none select-none overflow-hidden border border-[#211A18]/10 bg-[#f9f0ee] ${interactive && url ? "cursor-grab active:cursor-grabbing" : ""} ${radius}`} style={{ ...(height ? { height: `${height}px` } : minHeight ? { minHeight: `${minHeight}px` } : { aspectRatio: ratio }), maxWidth: width }}>
+    {imageUrl && !failed && <Image src={imageUrl} alt={`${title} ${interactive ? "crop editor" : "storefront preview"}`} fill unoptimized sizes={`(max-width: 768px) 100vw, ${width}px`} draggable={false} className="pointer-events-none" style={{ objectFit: crop, objectPosition: `${x}% ${y}%`, transform: `scale(${zoom / 100})` }} onError={() => setFailed(true)} />}
     {!url && <div className="pointer-events-none absolute inset-0 grid place-content-center text-xs text-[#8a5260]">Upload a photo to preview</div>}
     {failed && <div className="pointer-events-none absolute inset-0 grid place-content-center bg-[#f9e9e7] text-xs text-rose-700">Photo preview could not load</div>}
     {url && !failed && <div className="pointer-events-none absolute inset-0 border border-white/75 shadow-[inset_0_0_0_1px_rgba(0,0,0,.08)]" />}
@@ -156,11 +156,11 @@ export default function AboutUsImageAdminPage() {
             {selected.image?.url && <button type="button" onClick={() => update(selected.slot.key, null)} className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700 hover:text-rose-900"><Trash2 size={14} />Remove photo</button>}
           </div>
           <div className="w-full rounded-xl border border-[#211A18]/10 p-4"><div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Crop &amp; Edit Image</h3><span className="text-[11px] text-[#211A18]/55">Zoom {selected.image?.zoom ?? 100}%</span></div>
-            <AboutCropFrame key={selected.image?.url || selected.slot.key} url={selected.image?.url} title={selected.slot.title} ratio={selected.frame.ratio} width={selected.frame.width} height={selected.frame.height} radius={selected.frame.radius} x={selected.image?.x} y={selected.image?.y} zoom={selected.image?.zoom} interactive onChange={(patch) => update(selected.slot.key, patch)} />
+            <AboutCropFrame key={selected.image?.url || selected.slot.key} url={selected.image?.url} title={selected.slot.title} ratio={selected.frame.ratio} width={selected.frame.width} height={selected.frame.height} minHeight={selected.frame.minHeight} crop={selected.frame.crop} radius={selected.frame.radius} x={selected.image?.x} y={selected.image?.y} zoom={selected.image?.zoom} interactive onChange={(patch) => update(selected.slot.key, patch)} />
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#211A18]/55"><span>Drag photo to reposition · drag corner to zoom</span><button type="button" onClick={() => update(selected.slot.key, { x: 50, y: 50, zoom: 100 })} className="font-semibold text-[#A51D45] hover:text-[#871738]">Reset crop</button></div>
           </div>
           <div className="w-full rounded-xl border border-[#211A18]/10 p-4"><h3 className="text-sm font-semibold">Storefront Preview <span className="font-normal text-[#211A18]/55">({selected.frame.label})</span></h3>
-            <div className="mt-3 overflow-x-auto rounded-lg bg-[#f8f3f1] p-3"><AboutCropFrame key={`preview-${selected.image?.url || selected.slot.key}`} url={selected.image?.url} title={selected.slot.title} ratio={selected.frame.ratio} width={selected.frame.width} height={selected.frame.height} radius={selected.frame.radius} x={selected.image?.x} y={selected.image?.y} zoom={selected.image?.zoom} /></div>
+            <div className="mt-3 overflow-x-auto rounded-lg bg-[#f8f3f1] p-3"><AboutCropFrame key={`preview-${selected.image?.url || selected.slot.key}`} url={selected.image?.url} title={selected.slot.title} ratio={selected.frame.ratio} width={selected.frame.width} height={selected.frame.height} minHeight={selected.frame.minHeight} crop={selected.frame.crop} radius={selected.frame.radius} x={selected.image?.x} y={selected.image?.y} zoom={selected.image?.zoom} /></div>
           </div>
         </div>
       </section>}
