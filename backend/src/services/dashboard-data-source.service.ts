@@ -49,3 +49,8 @@ export function getDashboardDataModels() {
     source: liveConnection?.readyState === 1 ? "live-read-only" : "local",
   };
 }
+
+export function getLiveDashboardCollection(name: string) {
+  if (!liveConnection || liveConnection.readyState !== 1) return null;
+  return liveConnection.db?.collection(name) || null;
+}

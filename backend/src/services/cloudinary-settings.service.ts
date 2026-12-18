@@ -2,6 +2,7 @@ import { createHash, createCipheriv, createDecipheriv, randomBytes } from "node:
 import mongoose from "mongoose";
 import { v2 as cloudinary } from "cloudinary";
 import configureCloudinary from "../config/cloudinary";
+import { getLiveDashboardCollection } from "./dashboard-data-source.service";
 
 export type CloudinaryCredentials = { cloudName: string; apiKey: string; apiSecret: string };
 const COLLECTION = "adminintegrations";
@@ -17,9 +18,11 @@ function encrypt(value: string) {
   const encrypted = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]);
   return `${iv.toString("hex")}:${cipher.getAuthTag().toString("hex")}:${encrypted.toString("hex")}`;
 }
-function decrypt(value: string) {
+function decrypt(value: string, secret = process.env.JWT_SECRET) {
   const [iv, tag, encrypted] = value.split(":");
-  const decipher = createDecipheriv("aes-256-gcm", encryptionKey(), Buffer.from(iv, "hex"));
+  if (!secret) throw new Error("JWT_SECRET is required to decrypt integration credentials.");
+  const key = createHash("sha256").update(secret).digest();
+  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "hex"));
   decipher.setAuthTag(Buffer.from(tag, "hex"));
   return Buffer.concat([decipher.update(Buffer.from(encrypted, "hex")), decipher.final()]).toString("utf8");
 }
@@ -37,17 +40,26 @@ export function currentCloudinaryCredentials() {
 }
 let activeCredentials: CloudinaryCredentials | null = null;
 export async function initializeCloudinarySettings() {
-  const doc = await dbCollection().findOne({ _id: DOC_ID as any });
+  let doc = await dbCollection().findOne({ _id: DOC_ID as any });
+  let decryptionSecret = process.env.JWT_SECRET;
+  if (!doc && process.env.NODE_ENV === "development") {
+    const liveCollection = getLiveDashboardCollection(COLLECTION);
+    if (liveCollection) {
+      doc = await liveCollection.findOne({ _id: DOC_ID as any });
+      decryptionSecret = process.env.LIVE_DASHBOARD_JWT_SECRET || decryptionSecret;
+    }
+  }
   if (doc?.encryptedSecret) {
     try {
-      activeCredentials = { cloudName: String(doc.cloudName), apiKey: String(doc.apiKey), apiSecret: decrypt(String(doc.encryptedSecret)) };
+      activeCredentials = { cloudName: String(doc.cloudName), apiKey: String(doc.apiKey), apiSecret: decrypt(String(doc.encryptedSecret), decryptionSecret) };
       cloudinary.config({ cloud_name: activeCredentials.cloudName, api_key: activeCredentials.apiKey, api_secret: activeCredentials.apiSecret, secure: true });
+      console.log(`Cloudinary image uploads configured for cloud: ${activeCredentials.cloudName}`);
     } catch {
       console.error("Saved Cloudinary settings could not be decrypted; check the backend JWT_SECRET.");
     }
     return;
   }
-  // Credentials are sourced only from the admin database settings.
+  // Never fall back to frontend or Cloudinary ENV values.
   activeCredentials = null;
 }
 export async function saveCloudinarySettings(input: Partial<CloudinaryCredentials>) {

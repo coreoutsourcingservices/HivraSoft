@@ -2,26 +2,27 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import { Check, LoaderCircle, Save, Trash2 } from "lucide-react";
+import { Check, ChevronRight, ImagePlus, LoaderCircle, Save, Trash2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { ImageUploadField, type HomepageImage } from "@/src/components/Admin/HomepageAdminShared";
+import { getAboutImageDeliveryUrl } from "@/src/lib/about-image-delivery";
 
 type SlotKey = "hero" | "story" | "philosophy" | "comfort1" | "comfort2" | "comfort3" | "quality1" | "quality2" | "quality3" | "women" | "men" | "vision" | "design" | "inclusive" | "essentials" | "trust" | "family";
 type AboutImage = HomepageImage & { x: number; y: number; zoom: number };
 type ImageMap = Partial<Record<SlotKey, AboutImage | null>>;
 
-const slots: { key: SlotKey; title: string; description: string; frame?: string; ratio?: string }[] = [
-  { key: "hero", title: "Hero banner", description: "Main image beside the About page headline.", frame: "About hero photo frame: approx. 540 Ã— 648 px on desktop (5:6 portrait); full content width on mobile at the same ratio.", ratio: "5 / 6" },
-  { key: "story", title: "Our story", description: "Overlapping image in the brand story section." },
+const slots: { key: SlotKey; title: string; description: string }[] = [
+  { key: "hero", title: "Hero banner", description: "Main image beside the About page headline." },
+  { key: "story", title: "Our story", description: "Image in the Hivra Soft brand story section." },
   { key: "philosophy", title: "Our philosophy", description: "Image below the large philosophy heading." },
-  { key: "comfort1", title: "Comfort story Â· Softness", description: "First image in the sticky comfort story." },
-  { key: "comfort2", title: "Comfort story Â· Fit", description: "Second image in the sticky comfort story." },
-  { key: "comfort3", title: "Comfort story Â· Ease", description: "Third image in the sticky comfort story." },
-  { key: "quality1", title: "Quality Â· Fabric", description: "First image in the quality grid." },
-  { key: "quality2", title: "Quality Â· Finishing", description: "Second image in the quality grid." },
-  { key: "quality3", title: "Quality Â· Care", description: "Third image in the quality grid." },
-  { key: "women", title: "Womenâ€™s collection", description: "Image linked to the womenâ€™s collection." },
-  { key: "men", title: "Menâ€™s collection", description: "Image linked to the menâ€™s collection." },
+  { key: "comfort1", title: "Comfort story · Softness", description: "First image in the sticky comfort story." },
+  { key: "comfort2", title: "Comfort story · Fit", description: "Second image in the sticky comfort story." },
+  { key: "comfort3", title: "Comfort story · Ease", description: "Third image in the sticky comfort story." },
+  { key: "quality1", title: "Quality · Fabric", description: "First image in the quality grid." },
+  { key: "quality2", title: "Quality · Finishing", description: "Second image in the quality grid." },
+  { key: "quality3", title: "Quality · Care", description: "Third image in the quality grid." },
+  { key: "women", title: "Women’s collection", description: "Image linked to the women’s collection." },
+  { key: "men", title: "Men’s collection", description: "Image linked to the men’s collection." },
   { key: "vision", title: "Our vision", description: "Full-width dark vision section background." },
   { key: "design", title: "Thoughtful design", description: "Design section feature image." },
   { key: "inclusive", title: "Inclusive comfort", description: "Image in the inclusive comfort section." },
@@ -30,32 +31,34 @@ const slots: { key: SlotKey; title: string; description: string; frame?: string;
   { key: "family", title: "Hivra Soft family", description: "Wide image in the closing family section." },
 ];
 
-const frameSpecs: Record<SlotKey, { ratio: string; label: string }> = {
-  hero: { ratio: "5 / 6", label: "Desktop frame: approx. 540 Ã— 648 px Â· mobile keeps the same 5:6 ratio." },
-  story: { ratio: "4 / 3", label: "Desktop frame: approx. 580 Ã— 440 px Â· landscape 4:3 crop." },
-  philosophy: { ratio: "16 / 9", label: "Desktop frame: approx. 480 Ã— 270 px Â· landscape 16:9 crop." },
-  comfort1: { ratio: "1 / 1", label: "Square photo frame: approx. 500 Ã— 500 px on desktop." },
-  comfort2: { ratio: "1 / 1", label: "Square photo frame: approx. 500 Ã— 500 px on desktop." },
-  comfort3: { ratio: "1 / 1", label: "Square photo frame: approx. 500 Ã— 500 px on desktop." },
-  quality1: { ratio: "3 / 4", label: "Desktop frame: approx. 495 Ã— 660 px Â· portrait 3:4 crop." },
-  quality2: { ratio: "1 / 1", label: "Desktop frame: approx. 395 Ã— 395 px Â· square crop." },
-  quality3: { ratio: "3 / 5", label: "Desktop frame: approx. 295 Ã— 490 px Â· portrait 3:5 crop." },
-  women: { ratio: "4 / 5.2", label: "Desktop card: approx. 590 Ã— 767 px Â· same size as Menâ€™s card." },
-  men: { ratio: "4 / 5.2", label: "Desktop card: approx. 590 Ã— 767 px Â· same size as Womenâ€™s card." },
-  vision: { ratio: "16 / 9", label: "Wide background crop Â· upload a landscape 16:9 image." },
-  design: { ratio: "16 / 9", label: "Desktop frame: approx. 600 Ã— 340 px Â· landscape 16:9 crop." },
-  inclusive: { ratio: "5 / 1", label: "Wide desktop frame: approx. 1240 Ã— 250 px Â· 5:1 crop." },
-  essentials: { ratio: "15 / 8", label: "Desktop frame: approx. 600 Ã— 320 px Â· landscape 15:8 crop." },
-  trust: { ratio: "4 / 3", label: "Desktop frame: approx. 600 Ã— 450 px Â· landscape 4:3 crop." },
-  family: { ratio: "16 / 9", label: "Wide closing frame Â· landscape 16:9 crop." },
+// Ratios follow the image containers in app/about-us/about.module.css.
+const frameSpecs: Record<SlotKey, { ratio: string; label: string; width: number; height?: number; radius?: string }> = {
+  hero: { ratio: "5 / 6", label: "Storefront hero · 560px column, 5:6 portrait frame.", width: 560, radius: "rounded-t-[50%] rounded-b-none" },
+  story: { ratio: "1 / 1", label: "Storefront story · 580px column, 440px minimum height.", width: 580, height: 440 },
+  philosophy: { ratio: "16 / 9", label: "Storefront philosophy · 530px column, 270px height.", width: 530, height: 270 },
+  comfort1: { ratio: "1 / 1", label: "Storefront comfort · 540px square image.", width: 540 },
+  comfort2: { ratio: "1 / 1", label: "Storefront comfort · 540px square image.", width: 540 },
+  comfort3: { ratio: "1 / 1", label: "Storefront comfort · 540px square image.", width: 540 },
+  quality1: { ratio: "3 / 4", label: "Storefront fabric · 493px wide, 3:4 desktop crop.", width: 493 },
+  quality2: { ratio: "1 / 1", label: "Storefront finishing · 395px square desktop crop.", width: 395 },
+  quality3: { ratio: "3 / 5", label: "Storefront care · 296px wide, 3:5 desktop crop.", width: 296 },
+  women: { ratio: "4 / 5.2", label: "Storefront women card · 611px wide, portrait crop.", width: 611 },
+  men: { ratio: "4 / 5.2", label: "Storefront men card · 611px wide, portrait crop.", width: 611 },
+  vision: { ratio: "16 / 9", label: "Storefront vision · full 1240px section width, at least 400px high.", width: 1240, height: 400 },
+  design: { ratio: "16 / 9", label: "Storefront design · 600px column, at least 400px high.", width: 600, height: 400 },
+  inclusive: { ratio: "5 / 1", label: "Storefront inclusive · full 1240px section width, 300px high.", width: 1240, height: 300 },
+  essentials: { ratio: "4 / 3", label: "Storefront essentials · 540px column, at least 380px high.", width: 540, height: 380 },
+  trust: { ratio: "4 / 3", label: "Storefront trust · 540px column, at least 350px high.", width: 540, height: 350 },
+  family: { ratio: "16 / 9", label: "Storefront family · full 1240px section width, 270px high.", width: 1240, height: 270 },
 };
 
-function AboutCropPreview({ url, title, ratio, x = 50, y = 50, zoom = 100, topArc = false, onChange }: { url?: string; title: string; ratio: string; x?: number; y?: number; zoom?: number; topArc?: boolean; onChange: (patch: Partial<AboutImage>) => void }) {
-  const [loading, setLoading] = useState(Boolean(url)); const [failed, setFailed] = useState(false);
+function AboutCropFrame({ url, title, ratio, x = 50, y = 50, zoom = 100, width = 460, height, radius = "rounded-xl", interactive = false, onChange = () => undefined }: { url?: string; title: string; ratio: string; x?: number; y?: number; zoom?: number; width?: number; height?: number; radius?: string; interactive?: boolean; onChange?: (patch: Partial<AboutImage>) => void }) {
   const frameRef = useRef<HTMLDivElement>(null);
   const gesture = useRef<{ mode: "move" | "zoom"; pointerId: number; startX: number; startY: number; cropX: number; cropY: number; zoom: number; width: number; height: number } | null>(null);
+  const [failed, setFailed] = useState(false);
   function beginCrop(event: React.PointerEvent<HTMLElement>, mode: "move" | "zoom") {
-    if (!frameRef.current) return; event.preventDefault(); event.stopPropagation();
+    if (!interactive || !frameRef.current) return;
+    event.preventDefault(); event.stopPropagation();
     const rect = frameRef.current.getBoundingClientRect();
     gesture.current = { mode, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, cropX: x, cropY: y, zoom, width: rect.width, height: rect.height };
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -67,28 +70,40 @@ function AboutCropPreview({ url, title, ratio, x = 50, y = 50, zoom = 100, topAr
     onChange({ x: Math.round(Math.min(100, Math.max(0, active.cropX - dx / active.width * 100))), y: Math.round(Math.min(100, Math.max(0, active.cropY - dy / active.height * 100))) });
   }
   function endCrop(event: React.PointerEvent<HTMLDivElement>) { if (gesture.current?.pointerId === event.pointerId) gesture.current = null; }
-  return <div ref={frameRef} onPointerDown={(event) => beginCrop(event, "move")} onPointerMove={moveCrop} onPointerUp={endCrop} onPointerCancel={endCrop} className={`group relative mx-auto mt-4 w-full max-w-[300px] touch-none select-none overflow-hidden border border-[#211A18]/10 bg-[#f9f0ee] ${url ? "cursor-grab active:cursor-grabbing" : ""} ${topArc ? "rounded-t-[50%] rounded-b-none" : "rounded-xl"}`} style={{ aspectRatio: ratio }}>
-    {url && <Image src={url} alt={`${title} crop preview`} fill unoptimized sizes="(max-width: 768px) 100vw, 300px" draggable={false} className="pointer-events-none object-cover" style={{ objectPosition: `${x}% ${y}%`, transform: `scale(${zoom / 100})` }} onLoad={() => setLoading(false)} onError={() => { setLoading(false); setFailed(true); }} />}
-    {loading && <div className="pointer-events-none absolute inset-0 grid place-content-center justify-items-center gap-2 bg-[#f9e9e7] text-xs text-[#8a5260]" role="status"><LoaderCircle size={20} className="animate-spin" />Loading photo preview</div>}
-    {!url && <div className="pointer-events-none absolute inset-0 grid place-content-center text-xs text-[#8a5260]">Frame preview · upload a photo</div>}
-    {failed && <div className="pointer-events-none absolute inset-0 grid place-content-center bg-[#f9e9e7] text-xs text-rose-700" role="status">Photo preview could not load</div>}
-    {url && !loading && !failed && <><div className="pointer-events-none absolute inset-0 border border-white/75 shadow-[inset_0_0_0_1px_rgba(0,0,0,.08)]" /><span className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-black/65 px-2.5 py-1 text-[9px] font-semibold text-white">Storefront crop · {ratio.replaceAll(" / ", ":")} · {zoom}%</span><button type="button" aria-label={`Drag corner to zoom ${title} photo`} title="Drag to zoom" onPointerDown={(event) => beginCrop(event, "zoom")} className="absolute right-1.5 top-1.5 grid h-7 w-7 cursor-nwse-resize place-items-center rounded-full border-2 border-white bg-[#a51d45] text-sm font-bold text-white shadow-md">↘</button></>}
+  const imageUrl = getAboutImageDeliveryUrl(url || "") || url;
+  return <div ref={frameRef} onPointerDown={(event) => beginCrop(event, "move")} onPointerMove={moveCrop} onPointerUp={endCrop} onPointerCancel={endCrop} className={`group relative mx-auto w-full touch-none select-none overflow-hidden border border-[#211A18]/10 bg-[#f9f0ee] ${interactive && url ? "cursor-grab active:cursor-grabbing" : ""} ${radius}`} style={{ ...(height ? { height: `${height}px`,  } : { aspectRatio: ratio }), maxWidth: width }}>
+    {imageUrl && !failed && <Image src={imageUrl} alt={`${title} ${interactive ? "crop editor" : "storefront preview"}`} fill unoptimized sizes={`(max-width: 768px) 100vw, ${width}px`} draggable={false} className="pointer-events-none object-contain" style={{ objectPosition: `${x}% ${y}%`, transform: `scale(${zoom / 100})` }} onError={() => setFailed(true)} />}
+    {!url && <div className="pointer-events-none absolute inset-0 grid place-content-center text-xs text-[#8a5260]">Upload a photo to preview</div>}
+    {failed && <div className="pointer-events-none absolute inset-0 grid place-content-center bg-[#f9e9e7] text-xs text-rose-700">Photo preview could not load</div>}
+    {url && !failed && <div className="pointer-events-none absolute inset-0 border border-white/75 shadow-[inset_0_0_0_1px_rgba(0,0,0,.08)]" />}
+    {interactive && url && !failed && <button type="button" aria-label={`Drag corner to zoom ${title} photo`} title="Drag to zoom" onPointerDown={(event) => beginCrop(event, "zoom")} className="absolute right-1.5 top-1.5 grid h-7 w-7 cursor-nwse-resize place-items-center rounded-full border-2 border-white bg-[#a51d45] text-sm font-bold text-white shadow-md">↘</button>}
   </div>;
 }
+
 export default function AboutUsImageAdminPage() {
   const [images, setImages] = useState<ImageMap>({});
+  const [savedImages, setSavedImages] = useState<ImageMap>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const entries = useMemo(() => slots
-    .map((slot) => ({ slot, image: images[slot.key] || null, frame: frameSpecs[slot.key] }))
-    .sort((a, b) => Number(b.slot.key.startsWith("comfort")) - Number(a.slot.key.startsWith("comfort"))), [images]);
+  const [selectedKey, setSelectedKey] = useState<SlotKey>("comfort1");
+  const entries = useMemo(() => slots.map((slot) => ({ slot, image: images[slot.key] || null, frame: frameSpecs[slot.key] })), [images]);
+  const selected = entries.find((entry) => entry.slot.key === selectedKey) || entries[0];
+  const hasChanges = Boolean(selected && JSON.stringify(images[selected.slot.key] || null) !== JSON.stringify(savedImages[selected.slot.key] || null));
 
   useEffect(() => {
     let active = true;
     apiFetch<{ images: ImageMap }>("/api/admin/about-page")
-      .then((data) => { if (active) setImages(data.images || {}); })
+      .then((data) => {
+        if (!active) return;
+        const databaseImages = Object.fromEntries(Object.entries(data.images || {}).map(([key, image]) => [
+          key,
+          image?.url?.startsWith("https://res.cloudinary.com/") ? image : null,
+        ])) as ImageMap;
+        setImages(databaseImages);
+        setSavedImages(databaseImages);
+      })
       .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : "Unable to load About page images."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -103,40 +118,52 @@ export default function AboutUsImageAdminPage() {
     setNotice("");
   }
 
-  async function save() {
+  async function saveSelectedPhoto() {
+    if (!selected || !hasChanges) return;
     setSaving(true); setError(""); setNotice("");
     try {
-      const result = await apiFetch<{ images: ImageMap; message: string }>("/api/admin/about-page", {
-        method: "PUT",
-        body: { images },
-      });
-      setImages(result.images || images);
-      setNotice(result.message || "About page images saved.");
+      const slot = selected.slot.key;
+      const image = images[slot] || null;
+      const result = await apiFetch<{ images: ImageMap; message: string }>("/api/admin/about-page", { method: "PUT", body: { slot, image } });
+      const savedImage = result.images?.[slot] || null;
+      setImages((current) => ({ ...current, [slot]: savedImage }));
+      setSavedImages((current) => ({ ...current, [slot]: savedImage }));
+      setNotice(result.message || `${selected.slot.title} photo saved.`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save About page images.");
-    } finally {
-      setSaving(false);
-    }
+    } finally { setSaving(false); }
   }
 
-  return <main className="mx-auto w-full max-w-[1500px] pb-12 text-[#211A18]">
+  return <main className="mx-auto w-full max-w-[1700px] pb-12 text-[#211A18]">
     <div className="flex flex-wrap items-end justify-between gap-4">
-      <div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#A51D45]">Homepage content</p><h1 className="mt-2 text-3xl font-semibold">About Us photos</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-[#211A18]/60">The first three photos control the Comfort section (Softness, Fit, Ease). Upload each About page photo, drag it inside the frame to reposition, and drag the corner handle to zoom. Save to publish every crop.</p></div>
-      <button type="button" onClick={() => void save()} disabled={loading || saving} className="inline-flex items-center gap-2 rounded-xl bg-[#A51D45] px-5 py-3 text-sm font-semibold text-white hover:bg-[#871738] disabled:opacity-50">{saving ? <LoaderCircle size={16} className="animate-spin" /> : <Save size={16} />}Save changes</button>
+      <div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#A51D45]">About Us page</p><h1 className="mt-2 text-3xl font-semibold">Manage About photos</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-[#211A18]/60">Choose a storefront section, upload its photo, and adjust the crop. The preview uses the same frame ratio and crop as the About page. Changes are saved with image settings in the database.</p></div>
+      <button type="button" onClick={() => void saveSelectedPhoto()} disabled={loading || saving || !hasChanges} className="inline-flex items-center gap-2 rounded-xl bg-[#A51D45] px-5 py-3 text-sm font-semibold text-white hover:bg-[#871738] disabled:opacity-50">{saving ? <LoaderCircle size={16} className="animate-spin" /> : hasChanges ? <Save size={16} /> : <Check size={16} />}{saving ? "Saving photo…" : hasChanges ? images[selectedKey]?.url ? "Save photo" : "Save removal" : "Saved"}</button>
     </div>
     {error && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     {notice && <p role="status" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700"><Check size={16} />{notice}</p>}
-    {loading ? <p className="py-16 text-center text-sm text-[#211A18]/50">Loading About page photosâ€¦</p> : <div className="mt-7 grid gap-5 xl:grid-cols-3">
-      {entries.map(({ slot, image, frame }) => <section key={slot.key} className="rounded-2xl border border-[#211A18]/10 bg-white p-5 shadow-sm">
-        <div className="mb-4"><h2 className="text-base font-semibold">{slot.title}</h2><p className="mt-1 text-xs text-[#211A18]/55">{slot.description}</p></div>
-        <ImageUploadField label="Photo" folder="hivrasoft/about-us" value={image?.url ? { url: image.url, publicId: image.publicId } : null} onChange={(uploaded) => update(slot.key, { ...uploaded, x: image?.x ?? 50, y: image?.y ?? 50, zoom: image?.zoom ?? 100 })} />
-        <p className="mt-3 rounded-lg bg-[#fff5f4] px-3 py-2 text-xs leading-5 text-[#7a354a]">{frame.label} Â· Ratio {frame.ratio.replaceAll(" / ", ":")}</p>
-      <AboutCropPreview key={image?.url || slot.key} url={image?.url} title={slot.title} ratio={frame.ratio} x={image?.x} y={image?.y} zoom={image?.zoom} topArc={slot.key === "hero"} onChange={(patch) => update(slot.key, patch)} />
-        {image?.url && <>
-          <p className="mt-3 text-center text-[11px] text-[#211A18]/55">Drag photo to move · drag the top-right handle to zoom · storefront frame stays {frame.ratio.replaceAll(" / ", ":")}</p>
-          <button type="button" onClick={() => update(slot.key, { x: 50, y: 50, zoom: 100 })} className="mt-3 text-xs font-semibold text-[#A51D45] hover:text-[#871738]">Reset crop</button>          <button type="button" onClick={() => update(slot.key, null)} className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700 hover:text-rose-900"><Trash2 size={14} />Remove photo</button>
-        </>}
-      </section>)}
+    {loading ? <p className="py-16 text-center text-sm text-[#211A18]/50">Loading About page photos…</p> : <div className="mt-7 grid gap-5 xl:grid-cols-[245px_minmax(0,1fr)]">
+      <nav aria-label="About page photo slots" className="h-fit rounded-2xl border border-[#211A18]/10 bg-white p-4 shadow-sm xl:sticky xl:top-5">
+        <h2 className="px-2 pb-1 text-sm font-semibold">About Us Page</h2><p className="px-2 pb-3 text-xs text-[#211A18]/55">Manage all page photos</p>
+        <div className="grid gap-1">{entries.map(({ slot, image }) => <button key={slot.key} type="button" onClick={() => setSelectedKey(slot.key)} aria-current={selectedKey === slot.key ? "page" : undefined} className={`flex min-h-10 items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition ${selectedKey === slot.key ? "bg-[#A51D45] text-white" : "text-[#211A18]/75 hover:bg-[#fff2f2]"}`}>
+          {image?.url ? <span className={`h-7 w-7 shrink-0 overflow-hidden rounded-md border ${selectedKey === slot.key ? "border-white/40" : "border-black/10"}`}><Image src={getAboutImageDeliveryUrl(image.url) || image.url} alt="" width={28} height={28} unoptimized className="h-full w-full object-cover" /></span> : <ImagePlus size={16} className="shrink-0" />}
+          <span className="min-w-0 flex-1 truncate">{slot.title}</span><ChevronRight size={15} className="shrink-0" />
+        </button>)}</div>
+      </nav>
+      {selected && <section key={selected.slot.key} className="min-w-0 rounded-2xl border border-[#211A18]/10 bg-white p-5 shadow-sm md:p-6">
+        <div className="mb-5"><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#A51D45]">Selected About section</p><h2 className="mt-1 text-xl font-semibold">{selected.slot.title}</h2><p className="mt-1 text-sm text-[#211A18]/55">{selected.slot.description}</p></div>
+        <div className="grid gap-5">
+          <div className="rounded-xl border border-[#211A18]/10 p-4"><h3 className="text-sm font-semibold">Upload / Replace Image</h3><div className="mt-3"><ImageUploadField label="Photo" folder="hivrasoft/about-us" value={selected.image?.url ? { url: selected.image.url, publicId: selected.image.publicId } : null} previewUrl={getAboutImageDeliveryUrl(selected.image?.url)} onChange={(uploaded) => update(selected.slot.key, { ...uploaded, x: selected.image?.x ?? 50, y: selected.image?.y ?? 50, zoom: selected.image?.zoom ?? 100 })} /></div>
+            {selected.image?.url && <button type="button" onClick={() => update(selected.slot.key, null)} className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700 hover:text-rose-900"><Trash2 size={14} />Remove photo</button>}
+          </div>
+          <div className="w-full rounded-xl border border-[#211A18]/10 p-4"><div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Crop &amp; Edit Image</h3><span className="text-[11px] text-[#211A18]/55">Zoom {selected.image?.zoom ?? 100}%</span></div>
+            <AboutCropFrame key={selected.image?.url || selected.slot.key} url={selected.image?.url} title={selected.slot.title} ratio={selected.frame.ratio} width={selected.frame.width} height={selected.frame.height} radius={selected.frame.radius} x={selected.image?.x} y={selected.image?.y} zoom={selected.image?.zoom} interactive onChange={(patch) => update(selected.slot.key, patch)} />
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#211A18]/55"><span>Drag photo to reposition · drag corner to zoom</span><button type="button" onClick={() => update(selected.slot.key, { x: 50, y: 50, zoom: 100 })} className="font-semibold text-[#A51D45] hover:text-[#871738]">Reset crop</button></div>
+          </div>
+          <div className="w-full rounded-xl border border-[#211A18]/10 p-4"><h3 className="text-sm font-semibold">Storefront Preview <span className="font-normal text-[#211A18]/55">({selected.frame.label})</span></h3>
+            <div className="mt-3 overflow-x-auto rounded-lg bg-[#f8f3f1] p-3"><AboutCropFrame key={`preview-${selected.image?.url || selected.slot.key}`} url={selected.image?.url} title={selected.slot.title} ratio={selected.frame.ratio} width={selected.frame.width} height={selected.frame.height} radius={selected.frame.radius} x={selected.image?.x} y={selected.image?.y} zoom={selected.image?.zoom} /></div>
+          </div>
+        </div>
+      </section>}
     </div>}
   </main>;
 }

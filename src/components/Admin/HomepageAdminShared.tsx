@@ -153,11 +153,13 @@ export function ImageUploadField({
   folder,
   value,
   onChange,
+  previewUrl,
 }: {
   label: string;
   folder: string;
   value: HomepageImage | null;
   onChange: (image: HomepageImage) => void;
+  previewUrl?: string;
 }) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -194,7 +196,7 @@ export function ImageUploadField({
     <div>
       <div className="flex items-center justify-between gap-3">
         <span className="text-[12px] font-semibold text-[#211A18]">{label}</span>
-        {value?.url && <span className="text-[9px] font-medium text-emerald-600">Cloudinary uploaded</span>}
+        {value?.url && <span className="text-[9px] font-medium text-emerald-600">{value.url.startsWith("/images/") ? value.publicId.startsWith("site:") ? "Site photo · database saved" : "Site photo · save changes to store" : "Cloudinary uploaded"}</span>}
       </div>
 
       <button
@@ -205,7 +207,7 @@ export function ImageUploadField({
       >
         {value?.url ? (
           <div className="relative w-full">
-            <img src={value.url} alt={label} className="max-h-[260px] w-full object-contain" />
+            <img src={previewUrl || value.url} alt={label} className="max-h-[260px] w-full object-contain" />
             <div className="absolute inset-x-0 bottom-0 bg-black/55 px-3 py-2 text-center text-[10px] font-semibold text-white">
               {uploading ? "Uploading..." : "Click to replace image"}
             </div>

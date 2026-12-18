@@ -7,6 +7,10 @@ body:has(.storefront-viewport) {
   overflow-x: clip;
 }
 
+body:has(.storefront-viewport) {
+  background: #fffaf7;
+}
+
 /* Preserve all existing xl behavior, and fit the desktop composition on
    mouse/trackpad screens whose OS scaling reduces the CSS viewport width.
    Touch tablets and admin retain their existing breakpoints. */
@@ -27,6 +31,11 @@ body:has(.storefront-viewport) {
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   .storefront-viewport {
     display: block !important;
+    width: 100vw;
+    zoom: 1;
+  }
+
+  .storefront-viewport[data-scale-ready="true"] {
     width: 1366px;
     zoom: var(--storefront-scale, 1);
   }

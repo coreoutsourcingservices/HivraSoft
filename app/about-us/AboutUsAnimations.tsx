@@ -83,9 +83,8 @@ export default function AboutUsAnimations() {
     });
 
     gsap.utils.toArray<HTMLElement>("[data-about-image-reveal]", scope).forEach((element) => {
-      const image = element.querySelector<HTMLElement>("img");
       gsap.fromTo(element, { clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0% 0)", duration: 1.35, ease: "power3.inOut", scrollTrigger: { trigger: element, start: "top 88%", once: true } });
-      if (image) gsap.fromTo(image, { scale: 1.22 }, { scale: 1, duration: 1.8, ease: "power3.out", scrollTrigger: { trigger: element, start: "top 88%", once: true } });
+      // Keep the uploaded photo at its saved scale so its full composition remains visible.
     });
 
     const comfortGrid = scope.querySelector<HTMLElement>("[data-about-comfort-grid]");
@@ -95,13 +94,22 @@ export default function AboutUsAnimations() {
     if (comfortGrid && comfortArt && steps.length === 3) {
       const layers = gsap.utils.toArray<HTMLElement>(`.${styles["comfort-layer"]}`, comfortArt);
       gsap.set(layers.slice(1), { autoAlpha: 0, scale: 1.05 });
+      let activeStep = -1;
       const activateStep = (index: number) => {
+        if (index === activeStep) return;
+        activeStep = index;
         steps.forEach((step, i) => step.classList.toggle(styles["step-active"], i === index));
         layers.forEach((layer, i) => layer.classList.toggle(styles["is-active"], i === index));
         layers.forEach((layer, i) => gsap.to(layer, { autoAlpha: i === index ? 1 : 0, scale: i === index ? 1 : 1.04, duration: 0.65, ease: "power2.out", overwrite: true }));
+        // Do not zoom/pan the active photo; the admin crop preview is the storefront crop.
       };
       if (desktop.matches) {
-        ScrollTrigger.create({ trigger: comfortGrid, start: "top top+=110", end: "bottom bottom", onUpdate: (self) => activateStep(Math.min(steps.length - 1, Math.floor(self.progress * steps.length))) });
+        steps.forEach((step, index) => ScrollTrigger.create({
+          trigger: step,
+          start: "center center",
+          onEnter: () => activateStep(index),
+          onEnterBack: () => activateStep(index),
+        }));
       } else {
         steps.forEach((step, index) => ScrollTrigger.create({ trigger: step, start: "top 62%", end: "bottom 62%", onEnter: () => activateStep(index), onEnterBack: () => activateStep(index) }));
       }

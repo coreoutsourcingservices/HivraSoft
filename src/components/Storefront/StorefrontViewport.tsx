@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 
 /** Scope desktop sizing to public pages, including client-side navigation. */
@@ -8,6 +8,7 @@ export default function StorefrontViewport({ children }: { children: ReactNode }
   const pathname = usePathname();
   const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
   const viewportRef = useRef<HTMLDivElement>(null);
+  const [scaleReady, setScaleReady] = useState(false);
 
   useLayoutEffect(() => {
     if (isAdmin) return;
@@ -18,6 +19,7 @@ export default function StorefrontViewport({ children }: { children: ReactNode }
         "--storefront-scale",
         String(width / 1366),
       );
+      setScaleReady(true);
     };
 
     updateScale();
@@ -31,7 +33,7 @@ export default function StorefrontViewport({ children }: { children: ReactNode }
   }, [isAdmin]);
 
   return (
-    <div ref={viewportRef} className={isAdmin ? undefined : "storefront-viewport"} style={{ display: "contents" }}>
+    <div ref={viewportRef} className={isAdmin ? undefined : "storefront-viewport"} data-scale-ready={!isAdmin && scaleReady ? "true" : undefined} style={{ display: "contents" }}>
       {children}
     </div>
   );

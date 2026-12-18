@@ -30,6 +30,7 @@ import faqRoutes from "./routes/faq.routes";
 import contactRoutes from "./routes/contact.routes";
 import discountRoutes from "./routes/discount.routes";
 import { cacheHomeApi } from "./middleware/home-cache.middleware";
+import { rewriteLegacyCloudinaryDelivery } from "./middleware/cloudinary-delivery.middleware";
 
 import {
   razorpayWebhookController,
@@ -121,6 +122,9 @@ app.use(
 ========================================================= */
 
 app.use(cookieParser());
+
+// Keep stored legacy image references working from the admin-configured Cloudinary account.
+app.use(rewriteLegacyCloudinaryDelivery);
 
 /* =========================================================
    HEALTH CHECK
