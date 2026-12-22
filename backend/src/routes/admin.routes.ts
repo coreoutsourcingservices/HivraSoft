@@ -1,5 +1,6 @@
 import { Router, type Request, type Response, type NextFunction } from "express";
 import { getCloudinarySettings, updateCloudinarySettings } from "../controllers/cloudinary-settings.controller";
+import { searchConsoleReport } from "../controllers/search-console.controller";
 import { getCacheManagement, updateCacheManagement, purgeCacheNow } from "../controllers/cache-management.controller";
 import { getContactMessageAdmin, listContactMessagesAdmin } from "../controllers/contact-message.controller";
 import { getAdminAboutPageImages, saveAdminAboutPageImages } from "../controllers/about-page.controller";
@@ -248,6 +249,7 @@ router.get("/me", authenticateAdmin, (req: Request, res: Response) => {
 });
 
 router.post("/change-password", authenticateAdmin, changeAdminPassword);
+router.get("/google-search-console", authenticateAdmin, rateLimit({ windowMs: 60000, limit: 20, standardHeaders: true, legacyHeaders: false }), searchConsoleReport);
 router.get("/dashboard", authenticateAdmin, cacheAdminDashboard, getAdminDashboard);
 router.get("/dashboard/analytics", authenticateAdmin, cacheAdminDashboard, getAdminDashboardAnalytics);
 router.get("/faqs", authenticateAdmin, listAdminFaqs);

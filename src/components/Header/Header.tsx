@@ -1979,7 +1979,7 @@ export default function Header() {
               className="flex w-[470px] shrink-0 items-center whitespace-nowrap text-[9px] font-medium text-black 2xl:w-[500px]"
             >
               <span>
-                Free Returns
+                Return Policy
               </span>
 
               <span

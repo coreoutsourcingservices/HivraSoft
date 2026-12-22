@@ -1637,8 +1637,8 @@ export default function AddressesPage() {
                 }
               />
             }
-            title="Easy Returns"
-            text="Hassle free within 7 days"
+            title="Damaged or Wrong Item?"
+            text="Report within 48 hours"
           />
 
           <FooterBenefit

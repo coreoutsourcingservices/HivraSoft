@@ -113,7 +113,7 @@ export default function Loader({
   ======================================================= */
 
   useEffect(() => {
-    if (!active || pathname !== "/") return;
+    if (!active || pathname !== "/" || window.matchMedia("(max-width: 767px)").matches) return;
 
     // This best-effort ping never updates state. Let it finish across effect
     // cleanup so Strict Mode/navigation cannot turn it into an abort error.
@@ -128,6 +128,10 @@ export default function Loader({
   ======================================================= */
 
   useEffect(() => {
+    if (window.matchMedia("(max-width: 767px)").matches) {
+      setActive(false);
+      return;
+    }
     if (
       !active ||
       pathname !== "/"
@@ -1167,6 +1171,7 @@ export default function Loader({
       }
       className="
         fixed
+        max-md:hidden
         inset-0
 
         z-[99999]

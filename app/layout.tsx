@@ -7,9 +7,9 @@ import "./globals.css";
 import { pageMetadata, siteSchema } from "@/lib/seo";
 import { STATIC_SEO } from "@/lib/seo-pages";
 import StructuredData from "@/src/components/Storefront/StructuredData";
+import Loader from "@/src/components/Loader/Loader";
 import StorefrontViewport from "@/src/components/Storefront/StorefrontViewport";
 
-import Loader from "@/src/components/Loader/Loader";
 
 import Footer from "@/src/components/Footer/Footer";
 
@@ -103,12 +103,12 @@ export default function RootLayout({
             Original functionality preserved.
         =============================================== */}
 
-        <Loader />
 
         {/* ===============================================
             STOREFRONT COMMERCE PROVIDER
         =============================================== */}
 
+        <Loader />
         <StorefrontCommerceProvider>
 
           {/* ============================================

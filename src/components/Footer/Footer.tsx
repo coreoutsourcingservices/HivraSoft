@@ -1,5 +1,6 @@
 import Image, { getImageProps } from "next/image";
 import Link from "next/link";
+import { SUPPORT_PHONE, SUPPORT_PHONE_HREF } from "@/lib/storefront-contact";
 
 import { getCachedActiveCategoryTree } from "@/src/services/storefront-fast";
 
@@ -55,6 +56,143 @@ const CUSTOMER_SUPPORT = [
   {
     name: "About Us",
     href: "/about-us",
+  },
+];
+
+const POPULAR_SEARCHES = [
+  {
+    title: "Women - Innerwear",
+    href: "/women",
+    keywords: [
+      "Bra Extender",
+      "3 Hook Bra Extender",
+      "Black Bra Hook Extender",
+      "Nude Bra Extender",
+      "Non Padded Bra",
+      "Everyday Bra Women",
+      "Full Coverage Bra",
+      "Sports Bra Women",
+      "Racerback Sports Bra",
+      "Wirefree Bra Women",
+      "Bra Panty Set Women",
+      "Red Bra Panty Set",
+      "Black Lingerie Set",
+      "Cotton Bikini Panty",
+      "Seamless Underwear Women",
+      "Everyday Panty Women",
+      "Hipster Panty Women",
+      "Full Coverage Panty Women",
+      "Women Thong Panty",
+      "Sexy Lingerie Set",
+      "Satin Babydoll Nighty",
+    ],
+  },
+  {
+    title: "Women - Bra",
+    href: "/women/bra",
+    keywords: [
+      "Backless Bra",
+      "Lace Bra",
+      "Front Open Bra",
+      "Mesh Bra",
+      "Strappy Bra",
+      "Open Cup Bra",
+      "Peekaboo Bra",
+      "Cut Out Bra",
+      "Cage Bra",
+      "Harness Bra",
+      "Underboob Bra",
+      "Deep Neck Bra",
+      "Open Back Bra",
+      "Barely There Bra",
+      "Micro Bra",
+      "Slingshot Bra",
+      "Wet Look Bra",
+      "Fishnet Bra",
+      "Sexy Bralette",
+      "See Through Mesh Bralette",
+    ],
+  },
+  {
+    title: "Women - Panties",
+    href: "/women/panty",
+    keywords: [
+      "Sheer Panties",
+      "See Through Panties",
+      "Mesh Panties",
+      "Strappy Panties",
+      "Cut Out Panties",
+      "Open Back Panties",
+      "G String Underwear",
+      "Micro Thong",
+      "Barely There Panties",
+      "Cheeky Underwear",
+      "Lace Crotchless Panties",
+      "Transparent Mesh Panties",
+      "Cut Out Lace Panties",
+      "Open Back Lace Panties",
+      "Sheer Mesh Low Rise Panties",
+      "Translucent Lace Thong",
+      "Seamless Micro Thong",
+      "Minimalist String Panties",
+      "Micro Lace Cheekies",
+      "Low Rise Lace Thong Pack",
+    ],
+  },
+  {
+    title: "Men - Innerwear",
+    href: "/men",
+    keywords: [
+      "Men Thong Underwear",
+      "Men Bikini Briefs",
+      "Men Briefs",
+      "Cotton Briefs Men",
+      "Micro Modal Underwear Men",
+      "Micro Modal Briefs",
+      "Premium Men Underwear",
+      "Men Trunks",
+      "Microfiber Trunks Men",
+      "Sports Trunks Men",
+      "Men Sexy Underwear",
+      "Transparent Briefs Men",
+      "Men See Through Briefs",
+      "Men Pouch Briefs",
+      "3D Pouch Briefs Men",
+      "Antibacterial Underwear Men",
+      "Low Rise Briefs Men",
+      "Men G String",
+      "Men Jockstrap",
+      "Bulge Enhancing Underwear",
+      "Men Satin Underwear",
+      "Anatomical Pouch Briefs",
+      "Men Lace Briefs",
+      "Men Pouch Thong",
+      "Men String Briefs",
+      "Men Low Rise Thong",
+      "Men Silk Briefs",
+      "Sheer Men Underwear",
+      "Mesh Men Briefs",
+      "Men Micro Thong",
+      "Men Bikini Thong",
+      "Transparent Men Underwear",
+      "Enhancing Pouch Underwear",
+      "Men Bulge Briefs",
+      "Anatomical Pouch Underwear",
+    ],
+  },
+  {
+    title: "Premium / Trending Fabrics",
+    href: "/women",
+    keywords: [
+      "Micro Modal Underwear",
+      "Bamboo Underwear",
+      "Antibacterial Underwear",
+      "Breathable Underwear",
+      "Seamless Underwear",
+      "Stretchable Underwear",
+      "Premium Lingerie",
+      "Eco Friendly Underwear",
+    ],
   },
 ];
 
@@ -398,6 +536,43 @@ export default async function Footer() {
         </div>
       </section>
 
+      <section
+        aria-label="Popular searches"
+        className="bg-[#FFFDFC] px-4 py-6 sm:px-6 lg:px-8"
+      >
+        <div className="mx-auto w-full max-w-[1500px] rounded-2xl border border-[#F1D9DC] bg-[#FFFDFC] px-4 py-5 sm:px-6 sm:py-6">
+          <h2 className="text-center text-[16px] font-semibold text-[#A62B47] sm:text-[18px]">
+            Discover Your Everyday Comfort
+          </h2>
+          <div className="mt-5 space-y-3">
+            {POPULAR_SEARCHES.map(({ title, href, keywords }) => (
+              <div key={title}>
+                <h3 className="text-[12px] font-semibold italic text-[#A62B47] sm:text-[13px]">
+                  {title}
+                </h3>
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {keywords.map(keyword => (
+                    <li key={keyword} className="max-w-full">
+                      <Link
+                        href={href}
+                        prefetch={false}
+                        className="group relative inline-flex max-w-full overflow-hidden rounded-full border border-[#E9CDD3] bg-white px-3 py-2 text-[11px] font-medium italic leading-4 text-[#655A5C] transition-colors duration-500 hover:border-[#DA8DA3] hover:text-[#92243F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9547A] focus-visible:ring-offset-2 motion-reduce:transition-none sm:text-[12px]"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 origin-left scale-x-0 bg-[#F6C8D5] transition-transform duration-500 ease-out group-hover:scale-x-100 group-focus-visible:scale-x-100 motion-reduce:transition-none"
+                        />
+                        <span className="relative break-words">{keyword}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ===================================================
           MAIN FOOTER
       =================================================== */}
@@ -406,7 +581,7 @@ export default async function Footer() {
         className="border-t border-[#F1D9DC] bg-[#FFFDFC] px-4 py-8 sm:px-6 sm:py-9 lg:px-8 lg:py-10"
       >
         <div
-          className="mx-auto grid w-full max-w-[1500px] gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-[1.15fr_.85fr_1.5fr_1fr_1fr]"
+          className="mx-auto grid w-full max-w-[1200px] items-start gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-[1.15fr_.75fr_1.6fr_1fr_1.25fr] lg:gap-x-5"
         >
           {/* =================================================
               BRAND
@@ -550,7 +725,7 @@ export default async function Footer() {
             className="w-full min-w-0 max-w-full sm:col-span-2 lg:hidden"
           >
             <div
-              className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-3 min-[390px]:gap-x-5 sm:gap-x-8"
+              className="grid w-full min-w-0 grid-cols-1 gap-x-5 gap-y-7 min-[480px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:gap-x-8"
             >
               {/* =============================================
                   LEFT - CUSTOMER SUPPORT
@@ -602,7 +777,7 @@ export default async function Footer() {
                 </FooterTitle>
 
                 <div
-                  className="mt-5 flex min-w-0 flex-col gap-4"
+                  className="mt-5 flex min-w-0 flex-col gap-3"
                 >
                   {/* CALL */}
 
@@ -611,16 +786,18 @@ export default async function Footer() {
                       <PhoneIcon />
                     }
                   >
+                    <span className="flex flex-wrap items-baseline gap-x-1">
                     <strong>
                       Call Us:-
                     </strong>
 
                     <a
-                      href="tel:+919420980536"
+                      href={SUPPORT_PHONE_HREF}
                       className="break-words font-semibold"
                     >
-                      +91 9420980536
+                      {SUPPORT_PHONE}
                     </a>
+                    </span>
                   </MobileContactItem>
 
                   {/* EMAIL */}
@@ -630,19 +807,17 @@ export default async function Footer() {
                       <MailIcon />
                     }
                   >
-                    <strong>
-                      Email:-
-                    </strong>
-
-                    <a
+                    <ContactDetails label="Email:-">
+<a
                       href="mailto:support@hivrasoft.com"
-                      className="break-all font-semibold"
+                      className="block break-all font-semibold"
                     >
                       support@hivrasoft.com
                     </a>
-                    <a href="mailto:hivrasoft@gmail.com" className="break-all font-semibold">
+                    <a href="mailto:hivrasoft@gmail.com" className="block break-all font-semibold">
                       hivrasoft@gmail.com
                     </a>
+</ContactDetails>
                   </MobileContactItem>
 
                   {/* ADDRESS */}
@@ -652,17 +827,13 @@ export default async function Footer() {
                       <LocationIcon />
                     }
                   >
-                    <strong>
-                      Address:-
-                    </strong>
-
-                    <span
-                      className="break-words"
-                    >
-                      E 2, Sector 63,
-                      Noida, Uttar
-                      Pradesh, 201301
-                    </span>
+                    <ContactDetails label="Address:-">
+  <span>E 2, Sector 63, Noida, <span className="whitespace-nowrap">Uttar Pradesh</span>, 201301</span>
+</ContactDetails>
+                  </MobileContactItem>
+                  <MobileContactItem icon={<MailIcon />}>
+                    <strong>GSTIN:-</strong>
+                    <span className="break-words">09AMDPG3184E2Z7</span>
                   </MobileContactItem>
                 </div>
               </div>
@@ -703,16 +874,18 @@ export default async function Footer() {
                   <PhoneIcon />
                 }
               >
+                <span className="flex flex-wrap items-baseline gap-x-1">
                 <strong>
                   Call Us:-
                 </strong>
 
                 <a
-                  href="tel:+919420980536"
+                  href={SUPPORT_PHONE_HREF}
                   className="font-semibold"
                 >
-                  +91 9420980536
+                  {SUPPORT_PHONE}
                 </a>
+                </span>
               </ContactItem>
 
                   <ContactItem
@@ -720,19 +893,17 @@ export default async function Footer() {
                       <MailIcon />
                     }
                   >
-                <strong>
-                  Email:-
-                </strong>
-
-                <a
+                <ContactDetails label="Email:-">
+<a
                   href="mailto:support@hivrasoft.com"
-                  className="break-all font-semibold"
+                  className="block break-all font-semibold"
                 >
                   support@hivrasoft.com
                 </a>
-                  <a href="mailto:hivrasoft@gmail.com" className="break-all font-semibold">
+                  <a href="mailto:hivrasoft@gmail.com" className="block break-all font-semibold">
                     hivrasoft@gmail.com
                   </a>
+</ContactDetails>
               </ContactItem>
 
               <ContactItem
@@ -740,17 +911,9 @@ export default async function Footer() {
                   <LocationIcon />
                 }
               >
-                <strong>
-                  Address:-
-                </strong>
-
-                <span
-                  className="break-words"
-                >
-                  E 2, Sector 63,
-                  Noida, Uttar Pradesh,
-                  201301
-                </span>
+                <ContactDetails label="Address:-">
+  <span>E 2, Sector 63, Noida, <span className="whitespace-nowrap">Uttar Pradesh</span>, 201301</span>
+</ContactDetails>
               </ContactItem>
 
               <ContactItem icon={<MailIcon />}>
@@ -777,7 +940,7 @@ export default async function Footer() {
               <TruckIcon />
             }
             title="Free Shipping"
-            subtitle="On all orders"
+            subtitle="On eligible orders — see shipping policy"
           />
 
           <Benefit
@@ -792,8 +955,8 @@ export default async function Footer() {
             icon={
               <RefreshIcon />
             }
-            title="Easy Returns"
-            subtitle="Within 7 Days"
+            title="Damaged or Wrong Item?"
+            subtitle="Report within 48 hours"
           />
 
           <Benefit
@@ -898,7 +1061,7 @@ function DynamicFooterColumn({
     <div
       className="min-w-0"
     >
-      <FooterTitle>
+      <FooterTitle centered={columns === 2}>
         {title}
       </FooterTitle>
 
@@ -919,7 +1082,7 @@ function DynamicFooterColumn({
                   gap-x-5
                   gap-y-2.5
 
-                  xl:gap-x-7
+                  lg:gap-x-3
                 `
                 : `
                   flex
@@ -1025,20 +1188,22 @@ function StaticFooterColumn({
 
 function FooterTitle({
   children,
+  centered = false,
 }: {
   children:
     ReactNode;
+  centered?: boolean;
 }) {
   return (
     <>
       <h3
-        className="text-[9px] font-bold uppercase tracking-[0.14em] text-[#A62B47] min-[390px]:text-[10px] sm:text-[11px]"
+        className={`text-[9px] font-bold uppercase tracking-[0.14em] text-[#A62B47] min-[390px]:text-[10px] sm:text-[11px] ${centered ? "text-center" : ""}`}
       >
         {children}
       </h3>
 
       <span
-        className="mt-2 block h-[2px] w-8 bg-[#DF5E76]"
+        className={`mt-2 block h-[2px] w-8 bg-[#DF5E76] ${centered ? "mx-auto" : ""}`}
       />
     </>
   );
@@ -1086,6 +1251,15 @@ function SocialLink({
    taaki right column screen se bahar na nikle.
 ========================================================= */
 
+function ContactDetails({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 items-baseline gap-x-1">
+      <strong className="w-12 shrink-0 whitespace-nowrap">{label}</strong>
+      <div className="min-w-0 flex-1 break-words">{children}</div>
+    </div>
+  );
+}
+
 function MobileContactItem({
   icon,
   children,
@@ -1107,7 +1281,7 @@ function MobileContactItem({
       </span>
 
       <div
-        className="flex min-w-0 flex-1 flex-col text-[8px] leading-[1.55] text-[#4D4143] min-[390px]:text-[9px] sm:text-[10px]"
+        className="min-w-0 flex-1 break-words text-[11px] leading-[1.6] text-[#4D4143] min-[480px]:text-[10px]"
       >
         {children}
       </div>
@@ -1140,7 +1314,7 @@ function ContactItem({
       </span>
 
       <div
-        className="flex min-w-0 flex-1 flex-col text-[10px] leading-5 text-[#4D4143]"
+        className="min-w-0 flex-1 break-words text-[10px] leading-5 text-[#4D4143]"
       >
         {children}
       </div>

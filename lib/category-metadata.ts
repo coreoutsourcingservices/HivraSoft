@@ -2,6 +2,7 @@ import type { StorefrontCategoryNode } from "@/src/services/categories";
 import { findCategoryRoot, resolveCategoryPath } from "@/src/services/categories";
 import { plainText, type SeoInput } from "./seo";
 import { STATIC_SEO } from "./seo-pages";
+import { CATEGORY_SEO_COPY } from "./category-seo-copy";
 
 const ROOT_ALIASES: Record<string, string[]> = {
   "new-launch": ["new-innerwear-online", "new-launch", "new-launches", "new-arrivals", "new-arrival"],
@@ -18,19 +19,25 @@ export function categoryForPath(tree: StorefrontCategoryNode[], path: string) {
   return resolveCategoryPath(root, parts)?.at(-1);
 }
 
-/** Saved category SEO takes priority; each blank field uses the category name. */
+/** Preserve custom admin copy; replace empty or category-label placeholders. */
 export function categorySeoFromTree(tree: StorefrontCategoryNode[], path: string): SeoInput {
   const node = categoryForPath(tree, path);
   const name = node?.name || path.split("/").filter(Boolean).at(-1)?.replace(/-/g, " ") || "Collection";
-  const staticCopy = !node ? STATIC_SEO[path] : undefined;
+  const staticCopy = STATIC_SEO[path];
   const metaTitle = plainText(node?.metaTitle);
   const metaDescription = plainText(node?.metaDescription);
+  const reviewed = CATEGORY_SEO_COPY[path];
+  const reviewedCopy = reviewed && reviewed[0].toLowerCase() === name.toLowerCase() ? reviewed : undefined;
+  const labels = [name, node?.slug, path === "/men" ? "man" : ""].filter(Boolean).map((value) => value!.toLowerCase());
+  const placeholder = (value: string) => labels.some(label => [label, `${label} h1`, `${label} h2`].includes(value.toLowerCase()));
+  const customTitle = Boolean(metaTitle && !placeholder(metaTitle));
+  const customDescription = Boolean(metaDescription && !placeholder(metaDescription));
   return {
     path,
-    title: metaTitle || staticCopy?.title || name,
-    preserveTitle: Boolean(node),
-    description: metaDescription || staticCopy?.description || name,
-    preserveDescription: Boolean(node),
+    title: customTitle ? metaTitle : reviewedCopy?.[1] || staticCopy?.title || `Shop ${name} Online`,
+    preserveTitle: customTitle,
+    description: customDescription ? metaDescription : reviewedCopy?.[2] || staticCopy?.description || `Explore ${name} at HivraSoft. Browse available styles, colours and sizes with product details.`,
+    preserveDescription: customDescription,
     image: node?.images[0]?.url,
   };
 }

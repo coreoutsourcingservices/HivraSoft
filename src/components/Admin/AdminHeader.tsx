@@ -8,6 +8,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 const titles: Record<string, string> = {
   "/admin": "Dashboard",
+  "/admin/google-search-console": "Google Search Console",
   "/admin/products": "Products",
   "/admin/products/new": "Add Product",
   "/admin/categories": "Categories",

@@ -9,6 +9,7 @@ import {
   CreditCard,
   ChevronDown,
   LayoutDashboard,
+  ChartNoAxesColumnIncreasing,
   Package,
   Percent,
   ReceiptText,
@@ -80,6 +81,9 @@ export default function AdminSidebar() {
         <nav className="mt-5 space-y-2">
           <MenuLink href="/admin" active={pathname === "/admin"} icon={<LayoutDashboard size={17} />}>
             Dashboard
+          </MenuLink>
+          <MenuLink href="/admin/google-search-console" active={pathname.startsWith("/admin/google-search-console")} icon={<ChartNoAxesColumnIncreasing size={17} />}>
+            Google Search Console
           </MenuLink>
 
           <DropdownMenu

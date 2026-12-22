@@ -19,6 +19,9 @@ type GlobalSearchInput = {
 const escapeRegex = (value: string) =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+export const searchQueryRegex = (query: string) =>
+  new RegExp(`(?:^|[^a-z0-9])${escapeRegex(query)}s?(?=$|[^a-z0-9])`, "i");
+
 const normalizeText = (value: unknown) =>
   String(value ?? "")
     .trim()
@@ -61,7 +64,7 @@ const colorMatchesQuery = (color: any, query: string) => {
     .map(normalizeText)
     .join(" ");
 
-  return haystack.includes(query);
+  return searchQueryRegex(query).test(haystack);
 };
 
 const selectBestColor = (product: any, query: string) => {
@@ -164,7 +167,7 @@ export const globalSearch = async ({
   const skip = (safePage - 1) * safeLimit;
 
   const regex = query
-    ? new RegExp(escapeRegex(query), "i")
+    ? searchQueryRegex(query)
     : null;
 
   /* All active categories are returned for the frontend filter. */
@@ -186,6 +189,11 @@ export const globalSearch = async ({
 
   const directMatchIds = directCategoryMatches.map(
     (item: any) => item._id
+  );
+
+  // A named category is stronger intent than incidental mentions in SEO copy.
+  const categoryIntent = allCategories.some((item: any) =>
+    [item.name, item.slug].some((value) => normalizeText(value) === query)
   );
 
   /* If "Women" matches, include products assigned to its child categories. */
@@ -246,9 +254,11 @@ export const globalSearch = async ({
       { "colors.nameColor": regex },
       { "colors.slugColor": regex },
       { "colors.tags": regex },
-      { "colors.shortDescription": regex },
       { "colors.seoTitle": regex },
-      { "colors.seoDescription": regex },
+      ...(!categoryIntent ? [
+        { "colors.shortDescription": regex },
+        { "colors.seoDescription": regex },
+      ] : []),
     ];
 
     if (searchCategoryIds.size) {
