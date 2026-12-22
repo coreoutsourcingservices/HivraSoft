@@ -3,6 +3,8 @@ import { imageAlt as resolveImageAlt, productImageAlt } from "@/lib/image-alt";
 
 import Link from "next/link";
 import { homeBannerImage } from "@/lib/home-banner-image";
+import HomeProductImage from "@/src/components/Storefront/HomeProductImage";
+import { compactHomeProducts } from "@/lib/home-product-data";
 import {
   useEffect,
   useMemo,
@@ -138,7 +140,7 @@ export type BannerGroup = {
   isActive?: boolean;
 };
 
-type OnTrendItem = {
+export type OnTrendItem = {
   _id?: string;
 
   image?: ApiImage;
@@ -158,7 +160,7 @@ type OnTrendItem = {
   order?: number;
 };
 
-type AlwaysInItItem = {
+export type AlwaysInItItem = {
   _id?: string;
 
   gender?:
@@ -1702,7 +1704,8 @@ function OnTrendPicks({
                     {item
                       ?.image
                       ?.url ? (
-                      <img
+                      <HomeProductImage
+                        loading={isCenter ? "eager" : "lazy"}
                         src={
                           item
                             .image
@@ -2011,7 +2014,8 @@ function OnTrendPicks({
                     {item
                       ?.image
                       ?.url ? (
-                      <img
+                      <HomeProductImage
+                        loading={isCenter ? "eager" : "lazy"}
                         src={
                           item
                             .image
@@ -2374,7 +2378,7 @@ function CommerceProductCard({
         >
           {product.image1 ? (
             <>
-              <img
+              <HomeProductImage
                 src={
                   product.image1
                 }
@@ -2393,7 +2397,7 @@ function CommerceProductCard({
                 "
               />
 
-              <img
+              <HomeProductImage
                 src={
                   product.image2 ||
                   product.image1
@@ -2864,7 +2868,7 @@ function AlwaysInItSection({
       >
         {current
           ?.mainImage?.url ? (
-          <img
+          <HomeProductImage
             src={
               current.mainImage.url
             }
@@ -4063,7 +4067,7 @@ function NewArrivalsSection({
                         }
                       `}
                     >
-                      <img
+                      <HomeProductImage
                         src={
                           image
                         }
@@ -4110,7 +4114,7 @@ function NewArrivalsSection({
               "
             >
               {displayImage ? (
-                <img
+                <HomeProductImage
                   key={
                     displayImage
                   }
@@ -4200,7 +4204,7 @@ function NewArrivalsSection({
                     }
                   `}
                 >
-                  <img
+                  <HomeProductImage
                     src={
                       product.image1
                     }
@@ -4442,7 +4446,7 @@ function NewArrivalsSection({
                           }
                         `}
                       >
-                        <img
+                        <HomeProductImage
                           src={
                             image
                           }
@@ -4494,7 +4498,7 @@ function NewArrivalsSection({
             "
           >
             {displayImage ? (
-              <img
+              <HomeProductImage
                 key={
                   displayImage
                 }
@@ -4603,7 +4607,7 @@ function NewArrivalsSection({
                         }
                       `}
                     >
-                      <img
+                      <HomeProductImage
                         src={
                           product.image1
                         }
@@ -5540,7 +5544,7 @@ function ColorSection({
                   >
                     {item.product
                       .image1 ? (
-                      <img
+                      <HomeProductImage
                         src={
                           item
                             .product
@@ -5949,7 +5953,7 @@ function PromoGrid({
                   `}
                 >
                   {item.url ? (
-                    <img
+                    <HomeProductImage
                       src={
                         item.url
                       }
@@ -6085,7 +6089,7 @@ function BottomBanner({
       "
     >
       {item.url ? (
-        <img
+        <HomeProductImage
           src={
             item.url
           }
@@ -6160,7 +6164,11 @@ function LoadingHome() {
    HOME PAGE
 ========================================================= */
 
-export default function HomePage({ initialBanners = [] }: { initialBanners?: BannerGroup[] }) {
+export default function HomePage({ initialBanners = [], initialTrendItems, initialAlwaysItems }: {
+  initialBanners?: BannerGroup[];
+  initialTrendItems?: OnTrendItem[];
+  initialAlwaysItems?: AlwaysInItItem[];
+}) {
   const [
     banners,
     setBanners,
@@ -6174,7 +6182,7 @@ export default function HomePage({ initialBanners = [] }: { initialBanners?: Ban
     setTrendItems,
   ] =
     useState<OnTrendItem[]>(
-      [],
+      initialTrendItems || [],
     );
 
   const [
@@ -6182,7 +6190,7 @@ export default function HomePage({ initialBanners = [] }: { initialBanners?: Ban
     setAlwaysItems,
   ] =
     useState<AlwaysInItItem[]>(
-      [],
+      initialAlwaysItems || [],
     );
 
   const [
@@ -6257,6 +6265,7 @@ export default function HomePage({ initialBanners = [] }: { initialBanners?: Ban
       true;
 
     let fetchingHome = false;
+    let initialRequest = true;
 
     async function loadHome() {
       if (!mounted || fetchingHome) return;
@@ -6276,11 +6285,11 @@ export default function HomePage({ initialBanners = [] }: { initialBanners?: Ban
         );
 
         setTrendItems(
-          cached.trendItems
+          initialTrendItems ?? cached.trendItems
         );
 
         setAlwaysItems(
-          cached.alwaysItems
+          initialAlwaysItems ?? cached.alwaysItems
         );
 
         setNewLaunchProducts(
@@ -6310,34 +6319,26 @@ export default function HomePage({ initialBanners = [] }: { initialBanners?: Ban
       /* Refresh expired/missing data from the backend (Upstash-backed). */
       fetchingHome = true;
 
-      const [
-        bannerResponse,
-        trendResponse,
-        alwaysResponse,
-        newLaunchResponse,
-        activeResponse,
-      ] =
+      const useInitial = initialRequest;
+      initialRequest = false;
+      const loadSection = async <T,>(path: string, field: string, update: (items: T[]) => void, seed?: T[]) => {
+        const response = useInitial && seed !== undefined
+          ? { [field]: seed }
+          : await safeJson(path);
+        if (mounted && response && Array.isArray(response[field])) {
+          response[field] = field === "data" ? response[field] : compactHomeProducts(response[field]);
+          update(response[field] as T[]);
+        }
+        return response;
+      };
+      const [bannerResponse, trendResponse, alwaysResponse, newLaunchResponse, activeResponse] =
         await Promise.all([
-          safeJson("/api/banners/active").then((response) => {
-            if (mounted && Array.isArray(response?.data)) setBanners(response.data);
-            return response;
-          }),
-
-          safeJson(
-            "/api/on-trend-picks"
-          ),
-
-          safeJson(
-            "/api/always-in-it"
-          ),
-
-          safeJson(
-            "/api/products/new-launches"
-          ),
-
-          safeJson(
-            "/api/products/active"
-          ),
+          loadSection<BannerGroup>("/api/banners/active", "data", setBanners,
+            initialBanners.length ? initialBanners : undefined),
+          loadSection<OnTrendItem>("/api/on-trend-picks", "items", setTrendItems, initialTrendItems),
+          loadSection<AlwaysInItItem>("/api/always-in-it", "items", setAlwaysItems, initialAlwaysItems),
+          loadSection<ApiProduct>("/api/products/new-launches", "products", setNewLaunchProducts),
+          loadSection<ApiProduct>("/api/products/active", "products", setActiveProducts),
         ]);
 
       fetchingHome = false;
@@ -6562,10 +6563,7 @@ export default function HomePage({ initialBanners = [] }: { initialBanners?: Ban
 
       <HeroBanner items={heroItems} />
 
-      {loading ? (
-        <div className="min-h-[200px] animate-pulse bg-[#F8F3EF]" aria-label="Loading homepage sections" />
-      ) : (
-        <main
+      <main
           className="
             min-h-screen
             overflow-x-hidden
@@ -6595,7 +6593,7 @@ export default function HomePage({ initialBanners = [] }: { initialBanners?: Ban
 
           {/* NEW ARRIVALS */}
 
-          <HomeSnow />
+          {!loading && <HomeSnow />}
           <NewArrivalsSection
             products={
               newLaunchProducts
@@ -6645,7 +6643,6 @@ export default function HomePage({ initialBanners = [] }: { initialBanners?: Ban
             }
           />
         </main>
-      )}
     </>
   );
 }

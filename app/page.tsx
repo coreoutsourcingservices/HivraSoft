@@ -1,20 +1,30 @@
-import HomePageClient, { type BannerGroup } from "./HomePageClient";
+import HomePageClient, { type OnTrendItem, type AlwaysInItItem, type BannerGroup } from "./HomePageClient";
+import { compactHomeProducts } from "@/lib/home-product-data";
 
 export default async function HomePage() {
   let initialBanners: BannerGroup[] = [];
   const api = (process.env.API_URL || process.env.NEXT_PUBLIC_API_URL ||
     (process.env.NODE_ENV === "development" ? "http://localhost:5000" : "https://backend.hivrasoft.com")).replace(/\/$/, "");
-  try {
-    const response = await fetch(`${api}/api/banners/active`, {
-      next: { revalidate: 60 },
-      signal: AbortSignal.timeout(5000),
-    });
-    if (response.ok) {
+  async function readSection<T>(path: string, field: string): Promise<T[] | undefined> {
+    try {
+      const response = await fetch(`${api}${path}`, {
+        next: { revalidate: 60 }, signal: AbortSignal.timeout(5000),
+      });
+      if (!response.ok) return undefined;
       const body = await response.json();
-      if (Array.isArray(body?.data)) initialBanners = body.data;
+      return Array.isArray(body?.[field]) ? body[field] : undefined;
+    } catch {
+      return undefined; // The client independently retries missing sections.
     }
-  } catch {
-    // Client fetching remains available if the banner API is temporarily unavailable.
   }
-  return <HomePageClient initialBanners={initialBanners} />;
+  const [banners, trends, always] = await Promise.all([
+    readSection<BannerGroup>("/api/banners/active", "data"),
+    readSection<OnTrendItem>("/api/on-trend-picks", "items"),
+    readSection<AlwaysInItItem>("/api/always-in-it", "items"),
+  ]);
+  initialBanners = banners || [];
+
+  return <HomePageClient initialBanners={initialBanners}
+    initialTrendItems={trends && compactHomeProducts(trends)}
+    initialAlwaysItems={always && compactHomeProducts(always)} />;
 }
