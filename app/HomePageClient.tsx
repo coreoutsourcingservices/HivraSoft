@@ -53,7 +53,7 @@ const API_URL = (
 
    Fresh cache:
    - render immediately
-   - skip home API calls
+   - skip home data requests after checking the delivery revision
 
    Stale cache:
    - render immediately
@@ -62,12 +62,13 @@ const API_URL = (
 
 // Invalidate browser snapshots containing image URLs from the previous Cloudinary account.
 const HOME_CACHE_KEY =
-  "hivra:home-page:v5";
+  "hivra:home-page:v6";
 
 const HOME_CACHE_TTL =
   process.env.NODE_ENV === "development" ? 0 : 12 * 60 * 60 * 1000;
 
 type HomePageCache = {
+  deliveryRevision: string;
   savedAt: number;
   banners: BannerGroup[];
   trendItems: OnTrendItem[];
@@ -616,11 +617,6 @@ function readHomePageCache():
       return null;
     }
 
-    if (raw.includes("res.cloudinary.com/stj8sk92/")) {
-      window.localStorage.removeItem(HOME_CACHE_KEY);
-      return null;
-    }
-
     const parsed =
       JSON.parse(
         raw
@@ -628,6 +624,7 @@ function readHomePageCache():
 
     if (
       !parsed ||
+      typeof parsed.deliveryRevision !== "string" ||
       !Number.isFinite(
         parsed.savedAt
       ) ||
@@ -655,6 +652,7 @@ function readHomePageCache():
     }
 
     return {
+      deliveryRevision: parsed.deliveryRevision,
       savedAt:
         Number(
           parsed.savedAt
@@ -6164,7 +6162,8 @@ function LoadingHome() {
    HOME PAGE
 ========================================================= */
 
-export default function HomePage({ initialBanners = [], initialTrendItems, initialAlwaysItems }: {
+export default function HomePage({ initialBanners = [], initialTrendItems, initialAlwaysItems, initialDeliveryRevision }: {
+  initialDeliveryRevision?: string;
   initialBanners?: BannerGroup[];
   initialTrendItems?: OnTrendItem[];
   initialAlwaysItems?: AlwaysInItItem[];
@@ -6255,7 +6254,7 @@ export default function HomePage({ initialBanners = [], initialTrendItems, initi
   /* =======================================================
      LOAD HOME APIs WITH 12-HOUR CACHE
 
-     - Fresh browser cache: render immediately; skip API calls.
+     - Fresh browser cache: reuse it when the delivery revision matches.
      - Expired cache: render cached data, refresh from backend.
      - Backend caches all five homepage APIs in Upstash Redis.
   ======================================================= */
@@ -6269,8 +6268,16 @@ export default function HomePage({ initialBanners = [], initialTrendItems, initi
 
     async function loadHome() {
       if (!mounted || fetchingHome) return;
-      const cached =
-        readHomePageCache();
+      fetchingHome = true;
+      const delivery = await safeJson("/api/storefront/cloudinary-delivery");
+      if (!mounted) return;
+      const revision = typeof delivery?.revision === "string" ? delivery.revision : undefined;
+      const snapshot = readHomePageCache();
+      const cached = snapshot && (revision === undefined || snapshot.deliveryRevision === revision)
+        ? snapshot
+        : null;
+      const useInitial = initialRequest && revision === initialDeliveryRevision;
+      initialRequest = false;
 
       /* =====================================================
          SHOW CACHE IMMEDIATELY
@@ -6281,15 +6288,15 @@ export default function HomePage({ initialBanners = [], initialTrendItems, initi
         mounted
       ) {
         setBanners(
-          initialBanners.length ? initialBanners : cached.banners
+          useInitial && initialBanners.length ? initialBanners : cached.banners
         );
 
         setTrendItems(
-          initialTrendItems ?? cached.trendItems
+          (useInitial ? initialTrendItems : undefined) ?? cached.trendItems
         );
 
         setAlwaysItems(
-          initialAlwaysItems ?? cached.alwaysItems
+          (useInitial ? initialAlwaysItems : undefined) ?? cached.alwaysItems
         );
 
         setNewLaunchProducts(
@@ -6312,15 +6319,12 @@ export default function HomePage({ initialBanners = [], initialTrendItems, initi
       }
 
       // Fresh homepage data is already cached for 12 hours.
-      if (cached && isHomePageCacheFresh(cached)) {
+      if (revision !== undefined && cached && isHomePageCacheFresh(cached)) {
+        fetchingHome = false;
         return;
       }
 
       /* Refresh expired/missing data from the backend (Upstash-backed). */
-      fetchingHome = true;
-
-      const useInitial = initialRequest;
-      initialRequest = false;
       const loadSection = async <T,>(path: string, field: string, update: (items: T[]) => void, seed?: T[]) => {
         const response = useInitial && seed !== undefined
           ? { [field]: seed }
@@ -6419,8 +6423,9 @@ export default function HomePage({ initialBanners = [], initialTrendItems, initi
       );
 
       // A failed endpoint must not make incomplete/stale data fresh for 12 hours.
-      if (bannerResponse && trendResponse && alwaysResponse && newLaunchResponse && activeResponse) {
+      if (revision !== undefined && bannerResponse && trendResponse && alwaysResponse && newLaunchResponse && activeResponse) {
         writeHomePageCache({
+          deliveryRevision: revision,
           banners: nextBanners,
           trendItems: nextTrendItems,
           alwaysItems: nextAlwaysItems,

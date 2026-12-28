@@ -41,6 +41,42 @@ const API_URL =
     .NEXT_PUBLIC_API_URL ||
   "http://localhost:5000";
 
+// The production CDN rejects multipart bodies near 1 MB before Express sees them.
+const MAX_UPLOAD_BYTES = 900 * 1024;
+
+async function prepareImageForUpload(file: File): Promise<File> {
+  if (file.size <= MAX_UPLOAD_BYTES) return file;
+
+  const bitmap = await createImageBitmap(file);
+  try {
+    let width = bitmap.width;
+    let height = bitmap.height;
+    const canvas = document.createElement("canvas");
+
+    for (const quality of [0.88, 0.78, 0.68, 0.58]) {
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext("2d");
+      if (!context) break;
+      context.drawImage(bitmap, 0, 0, width, height);
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, "image/webp", quality)
+      );
+      if (blob && blob.size <= MAX_UPLOAD_BYTES) {
+        return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".webp", {
+          type: "image/webp",
+        });
+      }
+      width = Math.max(600, Math.round(width * 0.85));
+      height = Math.max(200, Math.round(height * 0.85));
+    }
+  } finally {
+    bitmap.close();
+  }
+
+  throw new Error("Image could not be reduced below the server upload limit. Choose a smaller image.");
+}
+
 export default function CategoryImagesUploader({
   folder,
   categoryName,
@@ -210,9 +246,10 @@ export default function CategoryImagesUploader({
         const formData =
           new FormData();
 
+        const uploadFile = await prepareImageForUpload(file);
         formData.append(
           "image",
-          file
+          uploadFile
         );
 
         /*
@@ -254,8 +291,15 @@ export default function CategoryImagesUploader({
             }
           );
 
-        const data =
-          await response.json();
+        const contentType = response.headers.get("content-type") || "";
+        if (!contentType.includes("application/json")) {
+          throw new Error(
+            response.status === 413
+              ? "Server upload limit reached. Choose a smaller image."
+              : `Upload server returned an unexpected response (HTTP ${response.status}).`
+          );
+        }
+        const data = await response.json();
 
         if (
           !response.ok

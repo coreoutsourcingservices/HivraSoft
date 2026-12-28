@@ -1,3 +1,4 @@
+import { currentCloudinaryDelivery } from "./services/cloudinary-settings.service";
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -135,6 +136,12 @@ app.get("/api/health", (req, res) => {
     success: true,
     message: "HivraSoft backend is working",
   });
+});
+
+app.get("/api/storefront/cloudinary-delivery", (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.set("CDN-Cache-Control", "no-store");
+  res.json({ revision: currentCloudinaryDelivery().revision });
 });
 
 /* Cache the five public homepage APIs in Upstash Redis for 12 hours. */

@@ -1,7 +1,6 @@
 import { createHash, createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import mongoose from "mongoose";
 import { v2 as cloudinary } from "cloudinary";
-import configureCloudinary from "../config/cloudinary";
 import { getLiveDashboardCollection } from "./dashboard-data-source.service";
 
 export type CloudinaryCredentials = { cloudName: string; apiKey: string; apiSecret: string };
@@ -39,6 +38,12 @@ export function currentCloudinaryCredentials() {
   };
 }
 let activeCredentials: CloudinaryCredentials | null = null;
+let previousCloudNames: string[] = [];
+let deliveryRevision = "";
+
+export function currentCloudinaryDelivery() {
+  return { cloudName: activeCredentials?.cloudName || "", previousCloudNames, revision: deliveryRevision };
+}
 export async function initializeCloudinarySettings() {
   let doc = await dbCollection().findOne({ _id: DOC_ID as any });
   let decryptionSecret = process.env.JWT_SECRET;
@@ -52,6 +57,8 @@ export async function initializeCloudinarySettings() {
   if (doc?.encryptedSecret) {
     try {
       activeCredentials = { cloudName: String(doc.cloudName), apiKey: String(doc.apiKey), apiSecret: decrypt(String(doc.encryptedSecret), decryptionSecret) };
+      previousCloudNames = Array.isArray(doc.previousCloudNames) ? doc.previousCloudNames.filter((name: unknown) => typeof name === "string") : [];
+      deliveryRevision = String(doc.updatedAt?.getTime() || activeCredentials.cloudName);
       cloudinary.config({ cloud_name: activeCredentials.cloudName, api_key: activeCredentials.apiKey, api_secret: activeCredentials.apiSecret, secure: true });
       console.log(`Cloudinary image uploads configured for cloud: ${activeCredentials.cloudName}`);
     } catch {
@@ -70,16 +77,24 @@ export async function saveCloudinarySettings(input: Partial<CloudinaryCredential
     apiSecret: String(input.apiSecret ?? previous.apiSecret).trim(),
   };
   if (!next.cloudName || !next.apiKey || !next.apiSecret) throw new Error("Cloud name, API key and API secret are required.");
-  const oldActive = previous;
-  cloudinary.config({ cloud_name: next.cloudName, api_key: next.apiKey, api_secret: next.apiSecret, secure: true });
+  if (!/^[a-z0-9_-]+$/i.test(next.cloudName)) throw new Error("Invalid Cloudinary cloud name.");
   try {
-    await cloudinary.api.ping();
+    await cloudinary.api.ping({ cloud_name: next.cloudName, api_key: next.apiKey, api_secret: next.apiSecret });
   } catch {
-    if (oldActive.cloudName && oldActive.apiKey && oldActive.apiSecret) cloudinary.config({ cloud_name: oldActive.cloudName, api_key: oldActive.apiKey, api_secret: oldActive.apiSecret, secure: true });
-    else cloudinary.config({ cloud_name: "", api_key: "", api_secret: "", secure: true });
     throw new Error("Cloudinary could not verify these credentials. Check the cloud name, API key and API secret.");
   }
-  await dbCollection().updateOne({ _id: DOC_ID as any }, { $set: { cloudName: next.cloudName, apiKey: next.apiKey, encryptedSecret: encrypt(next.apiSecret), updatedAt: new Date() } }, { upsert: true });
+  const updatedAt = new Date();
+  const clouds = previous.cloudName ? [previous.cloudName, next.cloudName] : [next.cloudName];
+  const saved = await dbCollection().findOneAndUpdate(
+    { _id: DOC_ID as any },
+    {
+      $set: { cloudName: next.cloudName, apiKey: next.apiKey, encryptedSecret: encrypt(next.apiSecret), updatedAt },
+      $addToSet: { previousCloudNames: { $each: clouds } },
+    },
+    { upsert: true, returnDocument: "after" },
+  );
+  previousCloudNames = saved?.previousCloudNames ?? clouds;
+  deliveryRevision = String(updatedAt.getTime());
   activeCredentials = next;
   return { cloudName: next.cloudName, apiKey: next.apiKey, secretConfigured: true };
 }

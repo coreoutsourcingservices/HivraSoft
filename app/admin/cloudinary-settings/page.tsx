@@ -38,15 +38,15 @@ export default function CloudinarySettingsPage() {
   return <main className="mx-auto w-full max-w-3xl pb-12 text-[#211A18]">
     <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#A51D45]">Admin integrations</p>
     <h1 className="mt-2 text-3xl font-semibold">Cloudinary ENV</h1>
-    <p className="mt-2 text-sm leading-6 text-[#211A18]/60">Set the Cloudinary account used by admin image uploads. Credentials are saved encrypted in MongoDB and loaded by the backend; they are never returned to the browser or taken from ENV.</p>
+    <p className="mt-2 text-sm leading-6 text-[#211A18]/60">Set the Cloudinary account for new uploads and storefront image delivery. Before switching accounts, copy existing images to the new account with the same public IDs. Saving applies the account without a redeploy.</p>
     <form onSubmit={save} className="mt-7 space-y-5 rounded-2xl border border-[#211A18]/10 bg-white p-6 shadow-sm">
       <label className="block text-sm font-semibold">Cloud name<input required disabled={loading || saving} autoComplete="off" value={settings.cloudName} onChange={(e) => setSettings({ ...settings, cloudName: e.target.value })} className={inputClass} /></label>
       <label className="block text-sm font-semibold">API key<input required disabled={loading || saving} autoComplete="off" value={settings.apiKey} onChange={(e) => setSettings({ ...settings, apiKey: e.target.value })} className={inputClass} /></label>
-      <label className="block text-sm font-semibold">API secret<input required={!settings.secretConfigured} disabled={loading || saving} type="password" autoComplete="new-password" value={apiSecret} onChange={(e) => setApiSecret(e.target.value)} placeholder={settings.secretConfigured ? "Saved securely â€” enter only to rotate" : "Enter API secret"} className={inputClass} /></label>
+      <label className="block text-sm font-semibold">API secret<input required={!settings.secretConfigured} disabled={loading || saving} type="password" autoComplete="new-password" value={apiSecret} onChange={(e) => setApiSecret(e.target.value)} placeholder={settings.secretConfigured ? "Saved securely. Enter a new secret to replace it." : "Enter API secret"} className={inputClass} /></label>
       {settings.secretConfigured && <p className="text-xs text-emerald-700">API secret is configured. Leave it blank to keep the saved secret.</p>}
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {success && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{success}</p>}
-      <button type="submit" disabled={loading || saving} className="rounded-xl bg-[#8F173A] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#74122F] disabled:opacity-50">{saving ? "Verifying and savingâ€¦" : "Verify & Save Cloudinary"}</button>
+      <button type="submit" disabled={loading || saving} className="rounded-xl bg-[#8F173A] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#74122F] disabled:opacity-50">{saving ? "Verifying and saving..." : "Verify & Save Cloudinary"}</button>
     </form>
   </main>;
 }
