@@ -1,0 +1,32 @@
+.description {
+  overflow-x: auto;
+}
+
+.description :where(*) {
+  all: revert;
+}
+
+.description table {
+  width: 100%;
+  margin-block: 1rem;
+  border-collapse: collapse;
+}
+
+.description :is(th, td) {
+  border: 1px solid #d6d3d1;
+  padding: 0.625rem 0.75rem;
+  vertical-align: top;
+}
+
+.description th {
+  background-color: #f6f3f0;
+  font-weight: 600;
+}
+
+.description :is(th, td) > p {
+  margin-block: 0;
+}
+
+.description :is(th, td) > p + p {
+  margin-block-start: 0.5em;
+}

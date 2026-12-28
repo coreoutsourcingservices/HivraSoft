@@ -5,6 +5,7 @@ import { imageAlt as resolveImageAlt, productImageAlt } from "@/lib/image-alt";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import DOMPurify from "isomorphic-dompurify";
+import styles from "./ProductDetails.module.css";
 import { editorContentHtml } from "@/lib/editor-content";
 import { normalizeContentAnchors } from "@/lib/content-links";
 import Link from "next/link";
@@ -1290,7 +1291,7 @@ export default function ProductDetails({ product, currentSlug }: Props) {
 
           {shortDescription && (
             <div
-              className="mt-3 break-words [&_*]:[all:revert]"
+              className={`mt-3 break-words ${styles.description}`}
               dangerouslySetInnerHTML={{ __html: shortDescription }}
             />
           )}
@@ -1545,7 +1546,7 @@ export default function ProductDetails({ product, currentSlug }: Props) {
           {/* Restore native HTML semantics; saved inline styles take precedence. */}
           {description ? (
             <div
-              className="mx-auto mt-8 max-w-[880px] overflow-x-auto [&_*]:[all:revert]"
+              className={`mx-auto mt-8 max-w-[880px] ${styles.description}`}
               dangerouslySetInnerHTML={{ __html: description }}
             />
           ) : (
