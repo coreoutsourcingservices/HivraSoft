@@ -33,8 +33,6 @@ import {
 const DESKTOP_LOGO_SRC =
   "/images/logos/hivra-desktop.png.png";
 
-const FESTIVE_LOGO_SRC = "/images/logos/hivrasoft-santa.png";
-
 const MOBILE_LOGO_SRC =
   "/images/logos/hivramobile.png.png";
 
@@ -2154,14 +2152,14 @@ export default function Header() {
               */}
 
               <div
-                className={`relative xl:hidden ${pathname === "/" ? "h-[54px] w-[158px] sm:h-[58px] sm:w-[170px] md:h-[62px] md:w-[182px]" : "h-[44px] w-[126px] sm:h-[46px] sm:w-[138px] md:h-[48px] md:w-[148px]"}`}
+                className="relative h-[44px] w-[126px] sm:h-[46px] sm:w-[138px] md:h-[48px] md:w-[148px] xl:hidden"
               >
                 <Image
-                  src={pathname === "/" ? FESTIVE_LOGO_SRC : DESKTOP_LOGO_SRC}
+                  src={DESKTOP_LOGO_SRC}
                   alt={resolveImageAlt("HivraSoft", "HivraSoft image")}
                   fill
                   priority
-                  sizes={pathname === "/" ? "(min-width: 768px) 182px, (min-width: 640px) 170px, 158px" : "148px"}
+                  sizes="148px"
                   className="object-contain"
                 />
               </div>
@@ -2169,10 +2167,10 @@ export default function Header() {
               {/* DESKTOP */}
 
               <div
-                className={`relative hidden w-[230px] xl:block ${pathname === "/" ? "h-[78px]" : "h-[62px]"}`}
+                className="relative hidden h-[62px] w-[230px] xl:block"
               >
                 <Image
-                  src={pathname === "/" ? FESTIVE_LOGO_SRC : DESKTOP_LOGO_SRC}
+                  src={DESKTOP_LOGO_SRC}
                   alt={resolveImageAlt("HivraSoft", "HivraSoft image")}
                   fill
                   priority
