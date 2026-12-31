@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import type { CollectionDesign } from "./collection-config";
+import CollectionKeywords from "./CollectionKeywords";
 import CollectionTiles from "./CollectionTiles";
 import styles from "./collection.module.css";
 
@@ -79,14 +80,13 @@ export function CollectionShowcase({ design }: { design: CollectionDesign }) {
           {design.video.src ? <Video {...design.video} /> : <span className={styles.placeholder}>Video banner</span>}
         </section>
       ) : null}
+
+      <CollectionKeywords />
     </>
   );
 }
 
-export function CollectionProductsHeading({ title }: { title: string }) {
-  return (
-    <header id={PRODUCTS_ID} className={`${styles.section} ${styles.heading} ${styles.productsHeading}`}>
-      <h2>{title}</h2>
-    </header>
-  );
+/* Product grid ki jagah: hero button aur photos yahan scroll karte hain. */
+export function CollectionProductsAnchor() {
+  return <div id={PRODUCTS_ID} className={styles.productsAnchor} />;
 }

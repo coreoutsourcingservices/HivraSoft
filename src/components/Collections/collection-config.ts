@@ -30,7 +30,6 @@ export type CollectionDesign = {
     items: { image: string; title: string; position?: string }[];
   };
   video: { src: string; poster: string };
-  allProductsTitle: string;
 };
 
 function design(name: string): CollectionDesign {
@@ -65,7 +64,6 @@ function design(name: string): CollectionDesign {
       ],
     },
     video: { src: "/collections/banner.mp4", poster: "/collections/banner-poster.jpg" },
-    allProductsTitle: `All ${name}`,
   };
 }
 

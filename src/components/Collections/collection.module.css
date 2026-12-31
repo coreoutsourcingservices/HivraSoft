@@ -20,7 +20,7 @@
 .heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 .heading h2 { font-size: clamp(22px, 2.6vw, 34px); font-weight: 500; line-height: 1.15; color: #171313; }
 .heading p { margin-top: 6px; font-size: 13px; color: #6f6764; }
-.productsHeading { margin-bottom: 4px; scroll-margin-top: 80px; }
+.productsAnchor { height: 16px; scroll-margin-top: 140px; }
 
 /* PRODUCT CARD */
 .card { position: relative; min-width: 0; }
@@ -107,4 +107,17 @@
 
 @media (prefers-reduced-motion: reduce) {
   .strip > div { animation: none; }
+}
+
+/* KEYWORDS: mouse le jaane par jelly jaisa hilna */
+@media (prefers-reduced-motion: no-preference) {
+  .jelly:hover, .jelly:focus-visible { animation: jelly .7s both; }
+}
+@keyframes jelly {
+  0%, 100% { transform: scale(1, 1); }
+  30% { transform: scale(1.18, .8); }
+  45% { transform: scale(.86, 1.14); }
+  60% { transform: scale(1.1, .92); }
+  75% { transform: scale(.96, 1.05); }
+  88% { transform: scale(1.03, .98); }
 }

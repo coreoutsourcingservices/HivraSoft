@@ -7,7 +7,7 @@ import CategoryBannerSlider from "@/src/components/Storefront/CategoryBannerSlid
 import CollectionCard from "@/src/components/Collections/CollectionCard";
 import {
   CollectionHero,
-  CollectionProductsHeading,
+  CollectionProductsAnchor,
   CollectionShowcase,
 } from "@/src/components/Collections/CollectionSections";
 import { getCollectionDesign } from "@/src/components/Collections/collection-config";
@@ -888,7 +888,7 @@ export default function ResponsiveCatalog({
 
       {design && (
         <>
-          <CollectionProductsHeading title={design.allProductsTitle} />
+          <CollectionProductsAnchor />
         </>
       )}
 
