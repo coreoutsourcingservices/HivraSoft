@@ -1900,7 +1900,7 @@ export default function Header() {
       ? cleanSlug(item.category.slug)
       : cleanSlug(item.href);
     const label = item.type === "category" ? item.category.name : item.name;
-    return slug !== "reseller-registration" && !/reseller\s+registration/i.test(label);
+    return slug !== "reseller-registration" && slug !== "send-your-bra" && !/reseller\s+registration/i.test(label);
   });
 
   /* =======================================================
@@ -2221,7 +2221,8 @@ export default function Header() {
                   );
                 }
               )}
-              <DesktopOfferLink href="/about-us">About Us</DesktopOfferLink>
+              <DesktopOfferLink href="/women/bra/jelly-bra"><NewTag>Jelly Bra</NewTag></DesktopOfferLink>
+              <DesktopOfferLink href="/women/bra/push-up-bra"><NewTag>Push-up Bra</NewTag></DesktopOfferLink>
             </nav>
 
             {/* ===========================================
@@ -2505,7 +2506,8 @@ export default function Header() {
                   );
                 }
               )}
-              <MobileOfferLink href="/about-us" onNavigate={() => setMobileOpen(false)}>About Us</MobileOfferLink>
+              <MobileOfferLink href="/women/bra/jelly-bra" onNavigate={() => setMobileOpen(false)}><NewTag inline>Jelly Bra</NewTag></MobileOfferLink>
+              <MobileOfferLink href="/women/bra/push-up-bra" onNavigate={() => setMobileOpen(false)}><NewTag inline>Push-up Bra</NewTag></MobileOfferLink>
             </div>
           </aside>
         </div>
@@ -3203,6 +3205,30 @@ function MobileOfferLink({
         →
       </span>
     </Link>
+  );
+}
+
+/* =========================================================
+   "NEW" TAG (Jelly Bra / Push-up Bra)
+========================================================= */
+
+function NewTag({
+  children,
+  inline = false,
+}: {
+  children: ReactNode;
+  inline?: boolean;
+}) {
+  return (
+    <span className={inline ? "inline-flex items-center gap-2" : "relative"}>
+      {children}
+      <span
+        className={`flex items-center gap-[3px] text-[8px] font-extrabold uppercase leading-none tracking-[0.12em] text-[#FF6FA0] ${inline ? "" : "absolute -top-[14px] left-1/2 -translate-x-1/2"}`}
+      >
+        <span aria-hidden="true" className="animate-pulse text-[11px] text-[#FFD34D]">★</span>
+        New
+      </span>
+    </span>
   );
 }
 

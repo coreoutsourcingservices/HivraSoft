@@ -28,6 +28,8 @@ export type CatalogProduct = {
   image2Alt?: string;
   image1: string;
   image2: string;
+  images?: string[];
+  tagline?: string;
 
   showPrice: number;
   originalPrice: number;

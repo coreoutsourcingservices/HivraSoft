@@ -4,6 +4,13 @@ import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 
 import CategoryBannerSlider from "@/src/components/Storefront/CategoryBannerSlider";
+import CollectionCard from "@/src/components/Collections/CollectionCard";
+import {
+  CollectionHero,
+  CollectionProductsHeading,
+  CollectionShowcase,
+} from "@/src/components/Collections/CollectionSections";
+import { getCollectionDesign } from "@/src/components/Collections/collection-config";
 import StorefrontProductCard from "@/src/components/Storefront/StorefrontProductCard";
 
 import type { StorefrontCategoryNode } from "@/src/services/categories";
@@ -724,6 +731,9 @@ export default function ResponsiveCatalog({
      FILTER / SORT
   ======================================================= */
 
+  /* Sirf Jelly Bra aur Push-up Bra ka alag design; baaki pages me null. */
+  const design = getCollectionDesign(basePath, categoryPath);
+
   const windowKey = JSON.stringify([basePath, categoryPath, filters, sort]);
   const [productWindow, setProductWindow] = useState({ key: "", count: 12 });
   const visibleCount = productWindow.key === windowKey ? productWindow.count : 12;
@@ -847,7 +857,10 @@ export default function ResponsiveCatalog({
           BANNER
       =================================================== */}
 
-      {banners.length >
+      {/* Apni hero image config me do tabhi naya hero, warna admin banner. */}
+      {design?.slides.some((slide) => slide.image) ? (
+        <CollectionHero design={design} />
+      ) : banners.length >
         0 && (
         <CategoryBannerSlider
           banners={banners}
@@ -872,6 +885,12 @@ export default function ResponsiveCatalog({
         basePath={basePath}
         allLabel={allLabel}
       />
+
+      {design && (
+        <>
+          <CollectionProductsHeading title={design.allProductsTitle} />
+        </>
+      )}
 
       {/* ===================================================
           DESKTOP SORT
@@ -934,11 +953,15 @@ export default function ResponsiveCatalog({
                   }
                   className="w-full min-w-0"
                 >
-                  <StorefrontProductCard
-                    product={
-                      product
-                    }
-                  />
+                  {design ? (
+                    <CollectionCard product={product} />
+                  ) : (
+                    <StorefrontProductCard
+                      product={
+                        product
+                      }
+                    />
+                  )}
                 </div>
               )
             )}
@@ -960,6 +983,8 @@ export default function ResponsiveCatalog({
           </button>
         </div>
       )}
+
+      {design && <CollectionShowcase design={design} />}
 
       {children}
 

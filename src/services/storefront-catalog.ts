@@ -653,6 +653,22 @@ function mapColor(
           ""
       ).trim(),
 
+    images:
+      images.filter(Boolean),
+
+    tagline:
+      String(
+        field(
+          color,
+          "shortDescription"
+        ) || ""
+      )
+        /* Admin editor HTML deta hai; card par sirf text chahiye. */
+        .replace(/<[^>]*>|&nbsp;/g, " ")
+        .replace(/&amp;/g, "&")
+        .replace(/\s+/g, " ")
+        .trim(),
+
     image1:
       images[0] || "",
 
