@@ -9,6 +9,7 @@ import {
   CollectionHero,
   CollectionProductsAnchor,
   CollectionShowcase,
+  CollectionSplitHero,
 } from "@/src/components/Collections/CollectionSections";
 import { getCollectionDesign } from "@/src/components/Collections/collection-config";
 import StorefrontProductCard from "@/src/components/Storefront/StorefrontProductCard";
@@ -849,6 +850,13 @@ export default function ResponsiveCatalog({
       sort,
     ]);
 
+  /* Apni hero image config me do tabhi naya hero, warna admin banner. */
+  const banner = design?.slides.some((slide) => slide.image) ? (
+    <CollectionHero design={design} />
+  ) : banners.length > 0 ? (
+    <CategoryBannerSlider banners={banners} />
+  ) : null;
+
   return (
     <main
       className="min-h-screen overflow-x-clip bg-[#FAF8F6] pb-[68px] text-[#211A18] md:pb-16"
@@ -857,15 +865,8 @@ export default function ResponsiveCatalog({
           BANNER
       =================================================== */}
 
-      {/* Apni hero image config me do tabhi naya hero, warna admin banner. */}
-      {design?.slides.some((slide) => slide.image) ? (
-        <CollectionHero design={design} />
-      ) : banners.length >
-        0 && (
-        <CategoryBannerSlider
-          banners={banners}
-        />
-      )}
+      {/* Jelly Bra / Push-up Bra: video upar, banner product grid ke neeche. */}
+      {design?.video.src ? <CollectionSplitHero design={design} /> : banner}
 
       {/* ===================================================
           STICKY CATEGORY NAVIGATION
@@ -886,18 +887,14 @@ export default function ResponsiveCatalog({
         allLabel={allLabel}
       />
 
-      {design && (
-        <>
-          <CollectionProductsAnchor />
-        </>
-      )}
+      {design && <CollectionProductsAnchor />}
 
       {/* ===================================================
           DESKTOP SORT
       =================================================== */}
 
       <section
-        className="hidden px-6 py-4 md:block xl:px-8"
+        className={design ? "hidden" : "hidden px-6 py-4 md:block xl:px-8"}
       >
         <div
           className="mx-auto flex max-w-[1500px] justify-end"
@@ -984,7 +981,7 @@ export default function ResponsiveCatalog({
         </div>
       )}
 
-      {design && <CollectionShowcase design={design} />}
+      {design && <CollectionShowcase design={design} banner={design.video.src ? banner : null} />}
 
       {children}
 

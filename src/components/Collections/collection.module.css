@@ -81,6 +81,29 @@
 
 /* VIDEO */
 .banner { position: relative; margin-top: 36px; width: 100%; aspect-ratio: 16 / 9; background: #ddd3ce; }
+/* UPAR WALA HISSA: left photos, right video (16:9, bina kate) */
+.split { display: grid; grid-template-columns: 38fr 62fr; width: 100%; background: #efe6e1; }
+.splitPhotos { position: relative; overflow: hidden; background: linear-gradient(135deg, #f7ede8, #efdcd8); }
+.splitCard { position: absolute; top: 4%; left: 2%; height: 92%; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 16px; background: #fff; box-shadow: 0 14px 30px rgba(60,20,30,.22); transition: transform .7s cubic-bezier(.22,.8,.3,1), opacity .5s; }
+.splitCard img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+.splitCard[data-pos="front"] { z-index: 3; }
+.splitCard[data-pos="next"] { z-index: 2; transform: translateX(50%) scale(.84); }
+.splitCard[data-pos="prev"] { z-index: 1; opacity: 0; transform: translateX(-30%) scale(.84); }
+.splitCard[data-pos="hidden"] { z-index: 0; opacity: 0; pointer-events: none; transform: translateX(70%) scale(.7); }
+/* Home banner jaisa black arrow */
+.splitNext { position: absolute; right: 10px; top: 50%; z-index: 4; display: grid; place-items: center; width: 40px; height: 40px; translate: 0 -50%; border: 1px solid rgba(255,255,255,.4); border-radius: 99px; background: rgba(0,0,0,.75); color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.35); cursor: pointer; transition: scale .2s, background .2s; }
+.splitNext svg { width: 20px; height: 20px; }
+.splitNext:hover { scale: 1.1; background: #000; }
+.splitNext:active { scale: .95; }
+@media (prefers-reduced-motion: reduce) { .splitCard { transition: none; } }
+.splitVideo { position: relative; aspect-ratio: 16 / 9; }
+.splitVideo video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* Mobile / chhoti screen: sirf video. */
+@media (max-width: 1023px) {
+  .split { grid-template-columns: 1fr; }
+  .splitPhotos { display: none; }
+}
+.bannerSlot { margin-top: 36px; }
 .banner video { width: 100%; height: 100%; object-fit: cover; }
 .placeholder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border: 2px dashed #b7a8a1; font-size: 13px; color: #6f6360; }
 

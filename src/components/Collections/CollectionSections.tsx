@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import type { CollectionDesign } from "./collection-config";
 import CollectionKeywords from "./CollectionKeywords";
 import CollectionTiles from "./CollectionTiles";
+import SideCarousel from "./SideCarousel";
 import styles from "./collection.module.css";
 
 /* Khali box sirf local development me dikhte hain. */
@@ -57,8 +58,28 @@ function Video({ src, poster }: { src: string; poster: string }) {
   return <video src={src} poster={poster || undefined} autoPlay muted loop playsInline preload="metadata" />;
 }
 
+export function CollectionVideo({ video }: { video: CollectionDesign["video"] }) {
+  return (
+    <section className={styles.banner}>
+      {video.src ? <Video {...video} /> : <span className={styles.placeholder}>Video banner</span>}
+    </section>
+  );
+}
+
+/* Page ke upar: left me photo carousel (sirf badi screen), right me poori video. */
+export function CollectionSplitHero({ design }: { design: CollectionDesign }) {
+  return (
+    <section className={styles.split}>
+      <SideCarousel />
+      <div className={styles.splitVideo}>
+        <Video {...design.video} />
+      </div>
+    </section>
+  );
+}
+
 /* Product grid ke niche wale saare sections. */
-export function CollectionShowcase({ design }: { design: CollectionDesign }) {
+export function CollectionShowcase({ design, banner }: { design: CollectionDesign; banner?: ReactNode }) {
   return (
     <>
       {design.strip.length ? (
@@ -75,10 +96,11 @@ export function CollectionShowcase({ design }: { design: CollectionDesign }) {
 
       <CollectionTiles tiles={design.tiles} />
 
-      {design.video.src || showPlaceholders ? (
-        <section className={styles.banner}>
-          {design.video.src ? <Video {...design.video} /> : <span className={styles.placeholder}>Video banner</span>}
-        </section>
+      {/* Video upar chala gaya ho to yahan admin banner. */}
+      {banner ? (
+        <div className={styles.bannerSlot}>{banner}</div>
+      ) : !design.video.src && showPlaceholders ? (
+        <CollectionVideo video={design.video} />
       ) : null}
 
       <CollectionKeywords />

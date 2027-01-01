@@ -3,6 +3,7 @@ import { imageAlt as resolveImageAlt } from "@/lib/image-alt";
 
 import { useEffect, useState } from "react";
 import { PopupSnow } from "./HomeSnow";
+import { shouldGreet } from "@/src/utils/greeting";
 
 /** Fallback is a real promotional image supplied by the original Prahlad project. */
 const PRAHLAD_IMAGE = "/images/auth/signup-side.png";
@@ -31,8 +32,12 @@ export default function HomeWelcomePopup({
   imageUrl?: string;
   imageAlt?: string;
 }) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
+
+  useEffect(() => {
+    if (shouldGreet()) setOpen(true);
+  }, []);
 
   useEffect(() => {
     setImageFailed(false);

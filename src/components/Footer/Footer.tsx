@@ -786,18 +786,14 @@ export default async function Footer() {
                       <PhoneIcon />
                     }
                   >
-                    <span className="flex flex-wrap items-baseline gap-x-1">
-                    <strong>
-                      Call Us:-
-                    </strong>
-
-                    <a
+                    <ContactDetails label="Call Us:-">
+                      <a
                       href={SUPPORT_PHONE_HREF}
                       className="break-words font-semibold"
                     >
                       {SUPPORT_PHONE}
                     </a>
-                    </span>
+                    </ContactDetails>
                   </MobileContactItem>
 
                   {/* EMAIL */}
@@ -832,8 +828,9 @@ export default async function Footer() {
 </ContactDetails>
                   </MobileContactItem>
                   <MobileContactItem icon={<MailIcon />}>
-                    <strong>GSTIN:-</strong>
-                    <span className="break-words">09AMDPG3184E2Z7</span>
+                    <ContactDetails label="GSTIN:-">
+                      <span className="break-all">09AMDPG3184E2Z7</span>
+                    </ContactDetails>
                   </MobileContactItem>
                 </div>
               </div>
@@ -874,18 +871,14 @@ export default async function Footer() {
                   <PhoneIcon />
                 }
               >
-                <span className="flex flex-wrap items-baseline gap-x-1">
-                <strong>
-                  Call Us:-
-                </strong>
-
-                <a
+                <ContactDetails label="Call Us:-">
+                      <a
                   href={SUPPORT_PHONE_HREF}
                   className="font-semibold"
                 >
                   {SUPPORT_PHONE}
                 </a>
-                </span>
+                    </ContactDetails>
               </ContactItem>
 
                   <ContactItem
@@ -917,8 +910,9 @@ export default async function Footer() {
               </ContactItem>
 
               <ContactItem icon={<MailIcon />}>
-                <strong>GSTIN:-</strong>
-                <span className="break-words">09AMDPG3184E2Z7</span>
+                <ContactDetails label="GSTIN:-">
+                  <span className="break-all">09AMDPG3184E2Z7</span>
+                </ContactDetails>
               </ContactItem>
             </div>
           </div>
@@ -1254,7 +1248,7 @@ function SocialLink({
 function ContactDetails({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 items-baseline gap-x-1">
-      <strong className="w-12 shrink-0 whitespace-nowrap">{label}</strong>
+      <strong className="w-14 shrink-0 whitespace-nowrap">{label}</strong>
       <div className="min-w-0 flex-1 break-words">{children}</div>
     </div>
   );
@@ -1281,7 +1275,7 @@ function MobileContactItem({
       </span>
 
       <div
-        className="min-w-0 flex-1 break-words text-[11px] leading-[1.6] text-[#4D4143] min-[480px]:text-[10px]"
+        className="min-w-0 flex-1 break-words pt-[5px] text-[11px] leading-[1.6] text-[#4D4143] min-[480px]:text-[10px]"
       >
         {children}
       </div>
@@ -1314,7 +1308,7 @@ function ContactItem({
       </span>
 
       <div
-        className="min-w-0 flex-1 break-words text-[10px] leading-5 text-[#4D4143]"
+        className="min-w-0 flex-1 break-words pt-1.5 text-[10px] leading-5 text-[#4D4143]"
       >
         {children}
       </div>

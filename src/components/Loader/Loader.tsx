@@ -14,6 +14,7 @@ import {
   gsap,
 } from "gsap";
 import { API_URL } from "@/lib/api";
+import { markLeftFirstPage, shouldGreet } from "@/src/utils/greeting";
 
 /* =========================================================
    TYPES
@@ -90,19 +91,13 @@ export default function Loader({
   ======================================================= */
 
   useEffect(() => {
-    if (
-      pathname === "/"
-    ) {
-      setActive(
-        true,
-      );
-
+    if (pathname !== "/") {
+      markLeftFirstPage();
+      setActive(false);
       return;
     }
 
-    setActive(
-      false,
-    );
+    setActive(shouldGreet());
   }, [
     pathname,
   ]);

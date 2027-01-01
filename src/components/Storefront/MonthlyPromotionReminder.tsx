@@ -10,6 +10,7 @@ import {
 
   useMemo,
 
+  useRef,
   useState,
 
 } from "react";
@@ -357,6 +358,8 @@ function buildCalendar(
 ========================================================= */
 
 
+
+const NOTE_KEY = "hivrasoft-reminder-note-hidden";
 
 export default function MonthlyPromotionReminder() {
 
@@ -847,6 +850,58 @@ export default function MonthlyPromotionReminder() {
   ]);
 
 
+
+  /* =======================================================
+     BAHAR CLICK / ESC SE BAND
+  ======================================================= */
+
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open || saving) return;
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (!panelRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open, saving]);
+
+  /* =======================================================
+     LEFT SIDE NOTIFICATION
+
+     Har visit par aata hai, jab tak "Don't show again" na dabaye.
+  ======================================================= */
+
+  const [showNote, setShowNote] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      let dismissed = false;
+      try {
+        dismissed = localStorage.getItem(NOTE_KEY) === "1";
+      } catch {}
+      if (!dismissed) setShowNote(true);
+    }, 2500);
+
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  function hideNoteForever() {
+    setShowNote(false);
+    try {
+      localStorage.setItem(NOTE_KEY, "1");
+    } catch {}
+  }
 
   /* =======================================================
 
@@ -1606,9 +1661,60 @@ export default function MonthlyPromotionReminder() {
 
 
 
+      {showNote && !open ? (
+        <div
+          role="status"
+          className="reminder-note fixed bottom-[80px] left-3 z-[9960] w-[280px] max-w-[calc(100vw-90px)] overflow-hidden rounded-[18px] bg-gradient-to-br from-[#B31345] via-[#D41455] to-[#F0648F] p-4 text-white shadow-[0_18px_45px_rgba(179,19,69,.38)] md:bottom-6 md:left-5"
+        >
+          <span aria-hidden="true" className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-white/15" />
+
+          <button
+            type="button"
+            aria-label="Close notification"
+            onClick={() => setShowNote(false)}
+            className="absolute right-2 top-2 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-white/20 text-[18px] leading-none hover:bg-white/35"
+          >
+            ×
+          </button>
+
+          <div className="flex items-center gap-3 pr-7">
+            <span className="reminder-note-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-[#D41455]">
+              <CalendarIcon />
+            </span>
+            <strong className="text-[15px] font-bold leading-5">
+              Never miss an offer ✨
+            </strong>
+          </div>
+
+          <p className="mt-2 text-[12px] leading-[18px] text-white/90">
+            Add your date and we&apos;ll remind you, so your favourites don&apos;t slip away.
+          </p>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowNote(false);
+              handleOpen();
+            }}
+            className="mt-3 w-full cursor-pointer rounded-full bg-white py-2.5 text-[12px] font-bold text-[#B31345] transition hover:scale-[1.03] active:scale-95"
+          >
+            Add my date →
+          </button>
+
+          <button
+            type="button"
+            onClick={hideNoteForever}
+            className="mx-auto mt-2 block cursor-pointer text-[10px] text-white/80 underline"
+          >
+            Don&apos;t show again
+          </button>
+        </div>
+      ) : null}
+
       {open ? (
 
         <div
+          ref={panelRef}
 
           className="
 

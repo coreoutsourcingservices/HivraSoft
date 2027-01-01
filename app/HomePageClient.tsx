@@ -1069,16 +1069,25 @@ function HeroBanner({
                 -translate-y-1/2
                 place-items-center
                 rounded-full
-                bg-white/95
-                text-[19px]
-                shadow-md
+                bg-black/75
+                text-white
+                shadow-[0_4px_14px_rgba(0,0,0,.35)]
+                ring-1
+                ring-white/40
+                transition
+                cursor-pointer
+                hover:scale-110
+                hover:bg-black
+                active:scale-95
 
                 sm:left-4
                 sm:h-10
                 sm:w-10
               "
             >
-              ‹
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 sm:h-5 sm:w-5">
+                <path d="M15 5l-7 7 7 7" />
+              </svg>
             </button>
 
             <button
@@ -1107,16 +1116,25 @@ function HeroBanner({
                 -translate-y-1/2
                 place-items-center
                 rounded-full
-                bg-white/95
-                text-[19px]
-                shadow-md
+                bg-black/75
+                text-white
+                shadow-[0_4px_14px_rgba(0,0,0,.35)]
+                ring-1
+                ring-white/40
+                transition
+                cursor-pointer
+                hover:scale-110
+                hover:bg-black
+                active:scale-95
 
                 sm:right-4
                 sm:h-10
                 sm:w-10
               "
             >
-              ›
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 sm:h-5 sm:w-5">
+                <path d="M9 5l7 7-7 7" />
+              </svg>
             </button>
 
             <div
